@@ -1,2 +1,130 @@
-# travel-log
-App to track travel trips.
+# Travel Log
+
+A phone-first web app for logging work trips: dates, flights (including connections), costs, receipts and site photos. You install it on your home screen like a regular app. Your data lives in a Google Sheet and Google Drive that you own.
+
+**Live app:** https://bryanjohnson111.github.io/travel-log/
+
+---
+
+## What it does
+
+**Trips**
+- Log a trip with the job name, client, location, dates, status, crew, equipment and notes.
+- A **Next up** card shows the next trip, or the one you're on now, with its route, flight times and confirmation number.
+- **Upcoming / Past / All** tabs and a yearly summary (trips, days on site, total spent).
+- Search across jobs, clients, locations, flight numbers, airports and confirmation numbers.
+- Edit or delete a trip. Deleting also removes its flights and costs. Uploaded files are kept.
+
+**Flights**
+- Separate **departing** and **return** flights, each with any number of connections.
+- Layover times are calculated as you type, with a warning if a connection leaves before the previous leg lands.
+- Times are entered in each airport's local time, so layovers stay accurate across time zones.
+- Filled-in connections fold to one line ("Leg 2 · AA2210 · CLT → AUS") to keep the form short.
+
+**Costs, receipts and photos**
+- **Snap a receipt** with the phone camera, or choose a photo or PDF. You can log its cost in the same step.
+- Costs by category, with a running total per trip. Costs that have a receipt show a paperclip.
+- Site photos on each trip.
+- Photos are shrunk before upload, so they go through faster on a weak signal.
+- Receipts and photos open inside the app, even though the Drive files stay private.
+
+**Share a view link**
+- Send someone a read-only link to **one trip** or **all trips**. It opens in any browser, with no install and no key to type.
+- They see flights, costs, receipts and photos, but can't change anything. The server refuses edits from a view link, whatever the app shows.
+- Each link ends after 1, 7 or 30 days, or never, and can be turned off at any time from the app. Turning one link off doesn't affect any other link or your own access.
+- Opening a view link on your own phone leaves your full access as it is.
+
+**Built for the field**
+- **Light and dark modes.** Auto follows the phone's setting, or you pick one in the menu.
+- High-contrast colors. Body text is at least 15:1 and every text color at least 5.8:1, meeting the WCAG AAA standard in most places.
+- Atkinson Hyperlegible, a typeface designed for readability, with a slashed zero so `0` and `O` can't be confused in confirmation codes.
+- Large tap targets (48 px+) and 16 px minimum body text.
+- **Works with no signal:** the app opens offline and shows your last saved copy, then syncs when you're back online.
+- The phone's back button or swipe closes the top screen instead of leaving the app.
+
+---
+
+## How it works
+
+```
+Phone (this app, hosted on GitHub Pages)
+        │  HTTPS, access key on every request
+        ▼
+Google Apps Script web app  ──►  Google Sheet  (Trips · Flights · Costs tabs)
+                            ──►  Google Drive  (Receipts and Images folders)
+```
+
+- **This repo** holds only the app's front end: `index.html`, the icons, `manifest.webmanifest` and `sw.js`. It contains **no data and no access key**.
+- **The back end** is a Google Apps Script project (`Code.gs`) attached to the Google Sheet. It is not stored in this repo.
+- **Access keys** live in the script's Script Properties. Each device enters its key once, and the app stores it on that device only.
+- Company names, trip details, costs and files only come back from the script after a valid key.
+- The script's web address serves no page of its own: visiting it in a browser shows only a status line. Everything goes through the app with a key.
+
+### Sheet layout
+
+| Tab | One row per | Columns |
+|---|---|---|
+| `Trips` | trip | ID, Job Name, Client, Location, Date Start, Date End, Status, (legacy flight columns), Equipment, Crew, Notes, Image IDs, Receipt IDs |
+| `Flights` | flight leg | Trip ID, Direction (Depart/Return), Leg, Airline, Flight No, From, To, Departs, Arrives, Confirmation |
+| `Costs` | cost | Trip ID, Date, Category, Description, Amount, Receipt ID |
+
+You can edit the sheet by hand at any time. The app picks up changes on its next sync. Don't reorder or rename columns, because the script reads them by position.
+
+---
+
+## Setup
+
+1. **Back end.** Paste `Code.gs` into the Apps Script project attached to the sheet and save.
+   - Run **createApiKey** once from the editor and copy the key from the Execution log.
+   - Then **Deploy → Manage deployments → Edit → New version** (*Execute as:* Me · *Who has access:* Anyone).
+2. **Connect the app.** Set `API_URL` near the top of the script in `index.html` to the web app URL (it ends in `/exec`).
+3. **Hosting.** In this repo: **Settings → Pages → Deploy from a branch → `main` / root**.
+4. **Install on a phone.**
+   - iPhone: open the live link in Safari → Share → **Add to Home Screen**.
+   - Android: open it in Chrome → ⋮ → **Install app**.
+   - Open the app from the home screen and enter the access key.
+
+### Access keys
+
+| Script function | What it does |
+|---|---|
+| `createApiKey` | Creates or replaces the key for the name in `KEY_NAME`, and logs it |
+| `revokeApiKey` | Removes the key for `KEY_NAME`. That device is locked out on its next request |
+| `listApiKeys` | Logs whose keys exist (not the keys themselves) |
+
+To add a person with full access: set `KEY_NAME` to their name, run `createApiKey`, and send them the key. In the app, **⋯ → Change access key** switches keys on a device.
+
+**View links** are made in the app: use **⋯ → Share a view link** for all trips, or the trip's **⋯ → Share this trip**. The same sheet lists active links with **Copy** and **Turn off**. Each link is its own read-only key, stored in Script Properties under a name that starts with `view:`. Links that ended more than 30 days ago are cleared out automatically.
+
+---
+
+## Updating
+
+| What changed | Where | Then |
+|---|---|---|
+| Trip data | The Google Sheet | Nothing. The app syncs on open, on **Refresh**, and when you return to it after 5+ minutes |
+| Back-end logic (`Code.gs`) | Apps Script | **Deploy → Manage deployments → Edit → New version**. The URL stays the same |
+| App look or features | This repo | Bump `CACHE` at the top of `sw.js` (`travel-log-v1` → `v2`). Phones update the next time the app opens online. On iPhone, close and reopen it |
+
+If a change touches both, update `Code.gs` first, then the app.
+
+---
+
+## Files
+
+| File | Purpose |
+|---|---|
+| `index.html` | The whole app: layout, styles and logic |
+| `sw.js` | Service worker. Caches the app so it opens offline |
+| `manifest.webmanifest` | App name, icons and colors for home-screen install |
+| `icons/` | Home-screen, maskable and favicon icons |
+
+## Troubleshooting
+
+| Message | Fix |
+|---|---|
+| "This app isn't connected yet" | `API_URL` in `index.html` is still a placeholder |
+| "Unexpected answer from the server" | The URL must end in `/exec` (not `/dev`), and the deployment must be set to *Anyone* |
+| "Access key not recognized" | Run `listApiKeys` to confirm the key exists, or create a new one |
+| "No connection to the server" | No signal. The app shows the saved copy and syncs later |
+| Changes to `Code.gs` don't show up | Deploy a **New version** after every change |
