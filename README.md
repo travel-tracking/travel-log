@@ -75,7 +75,7 @@ You can edit the sheet by hand at any time. The app picks up changes on its next
 ## Setup
 
 1. **Back end.** Paste `Code.gs` into the Apps Script project attached to the sheet and save.
-   - Run **createApiKey** once from the editor and copy the key from the Execution log.
+   - Set your key: type it into `MY_KEY` at the very top of `Code.gs`. It needs at least 10 characters, and a few words works well. Or leave `MY_KEY` empty, run **createApiKey** once, and copy the generated key from the Execution log.
    - Then **Deploy → Manage deployments → Edit → New version** (*Execute as:* Me · *Who has access:* Anyone).
 2. **Connect the app.** Set `API_URL` near the top of the script in `index.html` to the web app URL (it ends in `/exec`).
 3. **Hosting.** In this repo: **Settings → Pages → Deploy from a branch → `main` / root**.
@@ -86,9 +86,13 @@ You can edit the sheet by hand at any time. The app picks up changes on its next
 
 ### Access keys
 
+Your own key goes in `MY_KEY` at the top of `Code.gs`. Capital letters, spaces and dashes don't matter when you type it.
+
+After **10 wrong keys within 10 minutes**, the server stops checking keys for 10 minutes. Your own key is refused during that time too, so nobody can keep guessing.
+
 | Script function | What it does |
 |---|---|
-| `createApiKey` | Creates or replaces the key for the name in `KEY_NAME`, and logs it |
+| `createApiKey` | Creates or replaces a generated key for the name in `KEY_NAME`, and logs it |
 | `revokeApiKey` | Removes the key for `KEY_NAME`. That device is locked out on its next request |
 | `listApiKeys` | Logs whose keys exist (not the keys themselves) |
 
@@ -125,6 +129,7 @@ If a change touches both, update `Code.gs` first, then the app.
 |---|---|
 | "This app isn't connected yet" | `API_URL` in `index.html` is still a placeholder |
 | "Unexpected answer from the server" | The URL must end in `/exec` (not `/dev`), and the deployment must be set to *Anyone* |
-| "Access key not recognized" | Run `listApiKeys` to confirm the key exists, or create a new one |
+| "Access key not recognized" | Check `MY_KEY` at the top of `Code.gs` (and that you deployed a new version after setting it). `listApiKeys` shows which keys are active |
+| "Too many wrong keys were tried" | Wait 10 minutes, then enter the key again |
 | "No connection to the server" | No signal. The app shows the saved copy and syncs later |
 | Changes to `Code.gs` don't show up | Deploy a **New version** after every change |
