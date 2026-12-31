@@ -248,6 +248,19 @@ svg.ic { width:22px; height:22px; stroke:currentColor; fill:none; stroke-width:2
 .flight-actions .input { flex:1; min-width:0; font-family:var(--mono); font-weight:700; letter-spacing:.06em; text-transform:uppercase; }
 .legacy-note { border:2px dashed var(--warn-t); border-radius:12px; padding:10px 12px; font-size:14px; line-height:1.5; margin-top:14px; }
 
+/* Flight documents */
+.fl-docs { margin-top:12px; border-top:1px solid var(--hero-line); padding-top:8px; }
+.fl-doc { display:flex; align-items:center; gap:10px; width:100%; min-height:44px; text-align:left; color:var(--onhero); font-size:15px; }
+.fl-doc svg.ic { color:var(--heroacc); }
+.fl-doc .grow { flex:1; min-width:0; }
+.fl-doc .fl-view { color:var(--heroacc); font-weight:700; }
+.fl-add { color:var(--heroacc); font-weight:700; font-size:15px; min-height:44px; display:flex; align-items:center; gap:8px; }
+.card .fl-doc { color:var(--ink); } .card .fl-doc svg.ic, .card .fl-doc .fl-view, .card .fl-add { color:var(--acct); }
+.form-docs { display:flex; flex-wrap:wrap; align-items:center; gap:8px; background:var(--surf); border:1px solid var(--line); border-radius:12px; padding:10px 12px; margin-top:14px; }
+.form-docs .cap { width:100%; font-size:12px; }
+.doc-chip { display:inline-flex; align-items:center; gap:6px; min-height:40px; padding:0 12px; border-radius:10px; background:var(--acc-soft); color:var(--acct); font-weight:700; font-size:15px; }
+.doc-chip.add { background:none; border:2px dashed var(--btn-line); color:var(--ink); }
+
 /* View links */
 .viewbar { background:var(--hero); color:var(--heroacc); font-size:13px; font-weight:700; letter-spacing:.06em; text-transform:uppercase; text-align:center; padding:calc(var(--safe-t) + 8px) 12px 8px; }
 body.viewonly .topbar { top:0; }
@@ -464,6 +477,7 @@ body.viewonly .list { padding-bottom:calc(24px + var(--safe-b)); }
       </div>
 
       <div id="legacy-flight-note" class="legacy-note hidden"></div>
+      <div id="form-docs" class="form-docs hidden"></div>
 
       <div class="form-label">DEPARTING FLIGHT</div>
       <div class="flight-card">
@@ -505,6 +519,7 @@ body.viewonly .list { padding-bottom:calc(24px + var(--safe-b)); }
 </div>
 
 <input type="file" id="photo-input" accept="image/*" multiple class="hidden">
+<input type="file" id="flightdoc-input" accept="image/*,application/pdf" multiple class="hidden" aria-label="Add flight documents">
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <script>
@@ -513,7 +528,7 @@ body.viewonly .list { padding-bottom:calc(24px + var(--safe-b)); }
 // The Apps Script web app this app talks to. The access key is NOT stored here:
 // each device enters it once.
 const API_URL = 'https://script.google.com/macros/s/AKfycbzOaohsvipdGgOU0B8XpW-FUt5QX0zUqFKXbHaHjSJL-UsUkICoORTf6oFSOw2wH2G9Tw/exec';
-const APP_VERSION = '2.2';
+const APP_VERSION = '2.3';
 
 const KEY_STORE   = 'travellog.key';
 const CACHE_STORE = 'travellog.cache';
@@ -546,6 +561,7 @@ const ICONS = {
   trash:  '<path d="M4 7h16M10 11v6M14 11v6M5 7l1 12a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2l1-12M9 7V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v3"/>',
   refresh:'<path d="M20 11A8.1 8.1 0 0 0 4.5 9M4 5v4h4"/><path d="M4 13a8.1 8.1 0 0 0 15.5 2m.5 4v-4h-4"/>',
   key:    '<circle cx="8" cy="15" r="4"/><path d="M10.85 12.15L19 4M18 5l2 2M15 8l2 2"/>',
+  ticket: '<path d="M15 5v2M15 11v2M15 17v2"/><path d="M5 5h14a2 2 0 0 1 2 2v3a2 2 0 0 0 0 4v3a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-3a2 2 0 0 0 0-4V7a2 2 0 0 1 2-2"/>',
   share:  '<path d="M4 12v7a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7"/><path d="M16 6l-4-4l-4 4M12 2v14"/>',
   clip:   '<path d="M15 7l-6.5 6.5a1.5 1.5 0 0 0 3 3L18 10a3 3 0 0 0-6-6l-6.5 6.5a4.5 4.5 0 0 0 9 9L21 13"/>'
 };
@@ -826,6 +842,7 @@ function bindEvents() {
     if (act === 'add-cost') openCostSheet();
     else if (act === 'add-receipt') openReceiptSheet();
     else if (act === 'add-photos') $('photo-input').click();
+    else if (act === 'add-flightdoc') $('flightdoc-input').click();
     else if (act === 'view-file') openViewer(el.dataset.file, el.dataset.name);
   });
 
@@ -841,7 +858,12 @@ function bindEvents() {
   $('rc-amt').addEventListener('input', () => { $('rc-err').textContent = ''; updateReceiptButton(); });
   $('ct-save').addEventListener('click', saveCostSheet);
   $('ct-amt').addEventListener('input', () => { $('ct-err').textContent = ''; });
-  $('photo-input').addEventListener('change', e => { const files = Array.from(e.target.files || []); e.target.value = ''; uploadPhotos(files); });
+  $('photo-input').addEventListener('change', e => { const files = Array.from(e.target.files || []); e.target.value = ''; uploadFiles(files, 'image'); });
+  $('flightdoc-input').addEventListener('change', e => { const files = Array.from(e.target.files || []); e.target.value = ''; uploadFiles(files, 'flight'); });
+  $('form-docs').addEventListener('click', e => {
+    const v = e.target.closest('[data-file]'); if (v) { openViewer(v.dataset.file, v.dataset.name); return; }
+    if (e.target.closest('[data-add-doc]')) $('flightdoc-input').click();
+  });
 
   $('form-cancel').addEventListener('click', navBack);
   $('form-save').addEventListener('click', saveTripForm);
@@ -1150,21 +1172,35 @@ function renderTrip() {
 
 function flightsHTML(t) {
   const d = t.departLegs || [], r = t.returnLegs || [];
+  const docs = flightDocsHTML(t);
   if (!d.length && !r.length) {
     if (hasLegacyFlight(t)) {
       const f = t.flight;
       return '<section class="flights" aria-label="Flights"><div class="card-head"><h2 class="cap">Flights · older entry</h2></div>' +
         '<div class="fl-dir"><small>FLIGHT</small><span class="mono">' + esc((f.airline + ' ' + (f.flightNo !== '—' ? f.flightNo : '')).trim() || '—') + '</span></div>' +
         (f.departs ? '<div class="fl-detail">Out: ' + esc(f.departs) + '</div>' : '') +
-        (f.returnFlight && f.returnFlight !== '—' ? '<div class="fl-detail">Return: ' + esc(f.returnFlight) + '</div>' : '') + '</section>';
+        (f.returnFlight && f.returnFlight !== '—' ? '<div class="fl-detail">Return: ' + esc(f.returnFlight) + '</div>' : '') + docs + '</section>';
     }
-    return '<section class="card" aria-label="Flights"><h2 class="cap">Flights</h2><p class="muted" style="padding:4px 0 6px">No flights — ground transport.</p></section>';
+    if ((t.flightDocIds || []).length) {
+      return '<section class="flights" aria-label="Flights"><div class="card-head"><h2 class="cap">Flights</h2></div>' +
+        '<p class="fl-detail" style="margin-left:0">Not entered yet. Your flight documents are below.</p>' + docs + '</section>';
+    }
+    return '<section class="card" aria-label="Flights"><h2 class="cap">Flights</h2><p class="muted" style="padding:4px 0 2px">No flights entered.</p>' + docs + '</section>';
   }
   const conf = (d[0] && d[0].confirmation) || (r[0] && r[0].confirmation) || '';
   const confBack = r[0] && r[0].confirmation && d[0] && d[0].confirmation && r[0].confirmation !== d[0].confirmation ? r[0].confirmation : '';
   return '<section class="flights" aria-label="Flights"><div class="card-head"><h2 class="cap">Flights</h2>' +
     (conf ? '<span class="fl-conf">Conf. <span class="mono">' + esc(conf) + '</span></span>' : '') + '</div>' +
-    dirHTML('OUT', d) + dirHTML('BACK', r, confBack) + '</section>';
+    dirHTML('OUT', d) + dirHTML('BACK', r, confBack) + docs + '</section>';
+}
+
+// E-tickets, itineraries, booking screenshots: kept apart from receipts.
+function flightDocsHTML(t) {
+  const ids = t.flightDocIds || [];
+  return '<div class="fl-docs">' + ids.map((id, i) =>
+    '<button class="fl-doc" data-act="view-file" data-file="' + esc(id) + '" data-name="Flight document ' + (i + 1) + '">' +
+      ic('ticket') + '<span class="grow">Flight document ' + (i + 1) + '</span><span class="fl-view">View</span></button>').join('') +
+    '<button class="fl-add" data-act="add-flightdoc">' + ic('plus') + 'Add e-ticket or itinerary</button></div>';
 }
 
 function dirHTML(label, legs, conf) {
@@ -1306,17 +1342,20 @@ async function saveCostSheet() {
   }
 }
 
-async function uploadPhotos(files) {
+// Photos ('image') and flight documents ('flight'), one at a time.
+async function uploadFiles(files, type) {
   const tripId = state.tripId;
   if (!files.length || !tripId) return;
+  const noun = type === 'flight' ? 'flight document' : 'photo';
+  const field = type === 'flight' ? 'flightDocIds' : 'imageIds';
   let done = 0, failed = 0, lastErr = '';
-  toast('Uploading ' + files.length + ' photo' + (files.length > 1 ? 's' : '') + '…', true);
+  toast('Uploading ' + files.length + ' ' + noun + (files.length > 1 ? 's' : '') + '…', true);
   for (const file of files) {
     try {
-      const f = await prepareUpload(file);
-      const res = await api('upload', { tripId, type: 'image', data: f.data, name: f.name, mimeType: f.mimeType }, null, 120000);
+      const f = await prepareUpload(file, type === 'flight' ? 2400 : 2000);
+      const res = await api('upload', { tripId, type, data: f.data, name: f.name, mimeType: f.mimeType }, null, 120000);
       const t = findTrip(tripId);
-      if (t) t.imageIds = (t.imageIds || []).concat(res.fileId);
+      if (t) t[field] = (t[field] || []).concat(res.fileId);
       done++;
       if (done + failed < files.length) toast('Uploading… ' + (done + failed) + ' of ' + files.length, true);
     } catch(e) {
@@ -1325,16 +1364,17 @@ async function uploadPhotos(files) {
     }
   }
   saveCache();
-  if (state.tripId === tripId) renderTrip();
-  toast(failed ? done + ' uploaded, ' + failed + ' failed: ' + lastErr : (done > 1 ? done + ' photos uploaded' : 'Photo uploaded'));
+  if (state.tripId === tripId) { renderTrip(); if ($('screen-form').classList.contains('open')) renderFormDocs(findTrip(tripId)); }
+  const label = done > 1 ? done + ' ' + noun + 's uploaded' : noun.charAt(0).toUpperCase() + noun.slice(1) + ' uploaded';
+  toast(failed ? done + ' uploaded, ' + failed + ' failed: ' + lastErr : label);
 }
 
 // Shrinks phone photos (often 3–8 MB) to ~2000 px JPEGs before upload. PDFs go as-is.
 const MAX_UPLOAD_BYTES = 25 * 1024 * 1024;
-async function prepareUpload(file) {
+async function prepareUpload(file, maxSide) {
   if (file.size > MAX_UPLOAD_BYTES) throw new ApiError('That file is over 25 MB.', 'client');
   if (/^image\/(jpeg|png|webp|heic|heif)$/i.test(file.type)) {
-    const small = await shrinkImage(file, 2000, 0.82);
+    const small = await shrinkImage(file, maxSide || 2000, maxSide > 2000 ? 0.86 : 0.82);
     if (small) return small;
   }
   return { data: await fileToBase64(file), mimeType: file.type || 'application/octet-stream', name: file.name || 'upload' };
@@ -1509,7 +1549,7 @@ function showDeleteConfirm() {
   $('del-sub').textContent = (t.jobName ? t.jobName + '. ' : '') +
     (also.length ? 'This also removes ' + also.join(' and ') + '. ' : '') +
     (t.status === 'Completed' ? 'This trip is marked Completed. ' : '') +
-    'Receipts and photos stay in your Drive folder. This can\u2019t be undone.';
+    'Receipts, photos and flight documents stay in your Drive folder. This can\u2019t be undone.';
   $('del-err').textContent = '';
   $('tm-main').classList.add('hidden'); $('tm-confirm').classList.remove('hidden');
 }
@@ -1557,7 +1597,19 @@ function openForm(mode, fromMenu) {
   $('f-crew').value     = t ? (t.crew || []).join(', ') : '';
   $('f-notes').value    = t ? (t.notes || '') : '';
   setFlightForm(t);
+  renderFormDocs(t);
   openScreen('screen-form', !!fromMenu);
+}
+
+// While editing, the trip's e-tickets are one tap away for copying flights in.
+function renderFormDocs(t) {
+  const box = $('form-docs');
+  if (!t) { box.classList.add('hidden'); box.innerHTML = ''; return; }
+  const ids = t.flightDocIds || [];
+  box.innerHTML = '<div class="cap">Flight documents</div>' +
+    ids.map((id, i) => '<button type="button" class="doc-chip" data-file="' + esc(id) + '" data-name="Flight document ' + (i + 1) + '">' + ic('ticket') + 'View ' + (i + 1) + '</button>').join('') +
+    '<button type="button" class="doc-chip add" data-add-doc>' + ic('plus') + (ids.length ? 'Add' : 'Add e-ticket') + '</button>';
+  box.classList.remove('hidden');
 }
 
 // Editing a trip: switching companies gives it a new ID on save, so say so first.

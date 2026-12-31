@@ -26,7 +26,8 @@ A phone-first web app for logging work trips: dates, flights (including connecti
 - Costs by category, with a running total per trip. Costs that have a receipt show a paperclip.
 - Site photos on each trip.
 - Photos are shrunk before upload, so they go through faster on a weak signal.
-- Receipts and photos open inside the app, even though the Drive files stay private.
+- **Flight documents:** attach e-tickets, itineraries or booking screenshots to a trip's Flights section, kept separate from receipts. You can view them from the trip, or from the edit screen while you type the flights in.
+- Receipts, photos and flight documents open inside the app, even though the Drive files stay private.
 
 **Share a view link**
 - Send someone a read-only link to **one trip** or **all trips**. It opens in any browser, with no install and no key to type.
@@ -51,7 +52,7 @@ Phone (this app, hosted on GitHub Pages)
         │  HTTPS, access key on every request
         ▼
 Google Apps Script web app  ──►  Google Sheet  (Trips · Flights · Costs tabs)
-                            ──►  Google Drive  (Receipts and Images folders)
+                            ──►  Google Drive  (Receipts, Images and Flight documents folders)
 ```
 
 - **This repo** holds only the app's front end: `index.html`, the icons, `manifest.webmanifest` and `sw.js`. It contains **no data and no access key**.
@@ -64,7 +65,7 @@ Google Apps Script web app  ──►  Google Sheet  (Trips · Flights · Costs 
 
 | Tab | One row per | Columns |
 |---|---|---|
-| `Trips` | trip | ID, Job Name, Client, Location, Date Start, Date End, Status, (legacy flight columns), Equipment, Crew, Notes, Image IDs, Receipt IDs |
+| `Trips` | trip | ID, Job Name, Client, Location, Date Start, Date End, Status, (legacy flight columns), Equipment, Crew, Notes, Image IDs, Receipt IDs, Flight Doc IDs |
 | `Flights` | flight leg | Trip ID, Direction (Depart/Return), Leg, Airline, Flight No, From, To, Departs, Arrives, Confirmation |
 | `Costs` | cost | Trip ID, Date, Category, Description, Amount, Receipt ID |
 
