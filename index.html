@@ -70,6 +70,7 @@ svg.ic { width:22px; height:22px; stroke:currentColor; fill:none; stroke-width:2
 
 /* ═══ TOP BAR ═══ */
 .topbar { position:sticky; top:0; z-index:20; background:var(--bg); padding:calc(var(--safe-t) + 10px) 8px 8px 18px; display:flex; align-items:center; gap:2px; }
+.trip-bar { padding-left:8px; }
 .topbar.solid { background:var(--surf); border-bottom:1px solid var(--line); padding-left:8px; }
 .icon-btn { width:48px; height:48px; display:inline-flex; align-items:center; justify-content:center; border-radius:12px; color:var(--ink); flex-shrink:0; }
 .icon-btn:active { background:var(--surf2); }
@@ -280,6 +281,79 @@ body.viewonly .list { padding-bottom:calc(24px + var(--safe-b)); }
 .link-row button.off.confirm { background:var(--bad-b); }
 .link-row.expired .grow b { color:var(--muted); }
 
+/* ═══ DESKTOP (1000 px and wider) ═══════════════════════════════════════════
+   The script adds class "desk" to <body> at the same width, so script and styles
+   always agree. Phones and narrow windows never see any of this. */
+.new-btn, .kbd-hint, .head-acts, .fact.desk-only, .or-drop, .drop-hint { display:none; }
+[data-drop].drop-on { outline:3px dashed var(--acc); outline-offset:3px; }
+.pane-empty { min-height:60vh; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:8px; text-align:center; color:var(--muted); padding:24px; }
+.pane-empty svg.ic { width:44px; height:44px; color:var(--acct); margin-bottom:4px; }
+.pane-empty b { font-size:20px; color:var(--ink); }
+.pane-empty button { margin-top:10px; height:44px; padding:0 18px; border-radius:10px; background:var(--acc); color:var(--onacc); font-weight:700; }
+
+body.desk { height:100vh; height:100dvh; display:flex; flex-direction:column; overflow:hidden; }
+body.desk .viewbar { flex-shrink:0; }
+body.desk #view-lock { flex:1; width:100%; min-height:0; overflow-y:auto; }
+body.desk .app { flex:1; min-height:0; display:flex; }
+body.desk .app > .view { max-width:none; margin:0; min-height:0; height:100%; overflow-y:auto; }
+
+/* Left pane: trip list */
+body.desk #view-list { width:400px; flex-shrink:0; background:var(--surf); border-right:1px solid var(--line); }
+body.desk #view-list .topbar { background:var(--surf); padding:16px 12px 8px 18px; gap:8px; }
+body.desk:not(.viewonly) .new-btn { display:inline-flex; align-items:center; gap:6px; height:42px; padding:0 14px 0 10px; border-radius:10px; background:var(--acc); color:var(--onacc); font-size:15px; font-weight:700; white-space:nowrap; }
+body.desk .new-btn svg.ic { width:20px; height:20px; stroke-width:2.6; }
+body.desk #search-btn, body.desk #fab { display:none; }
+body.desk #searchrow.hidden { display:block !important; }
+body.desk .searchrow input { background:var(--bg); height:44px; }
+body.desk .tabs { background:var(--bg); margin-top:12px; }
+body.desk .list { padding-bottom:24px; }
+body.desk .row:hover { border-color:var(--acc); }
+body.desk .row[aria-current="true"] { border:2px solid var(--acc); background:var(--acc-soft); padding:11px 13px; }
+body.desk .next[aria-current="true"] { box-shadow:inset 0 0 0 3px var(--heroacc); }
+
+/* Right pane: the open trip */
+body.desk #view-trip { flex:1; min-width:0; }
+body.desk #view-trip > .topbar { padding:14px 16px 4px 28px; }
+body.desk #trip-back, body.desk .actionbar { display:none; }
+body.desk #view-trip.no-trip #trip-menu-btn { visibility:hidden; }
+body.desk .trip-body { padding:0 14px 32px; max-width:1240px; }
+body.desk .trip-head { display:flex; align-items:flex-start; gap:16px; padding:0 14px; }
+.th-main { flex:1; min-width:0; }
+body.desk:not(.viewonly) .head-acts { display:flex; flex-wrap:wrap; justify-content:flex-end; gap:8px; margin-top:8px; }
+.head-acts button { height:42px; padding:0 14px; border-radius:10px; border:2px solid var(--btn-line); font-size:15px; font-weight:700; display:inline-flex; align-items:center; gap:6px; white-space:nowrap; }
+.head-acts button svg.ic { width:20px; height:20px; }
+.head-acts .primary { background:var(--acc); color:var(--onacc); border-color:var(--acc); }
+body.desk .facts { grid-template-columns:repeat(4,minmax(0,1fr)); gap:10px; }
+body.desk .fact.desk-only { display:block; }
+body.desk .tcols { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:0 14px; align-items:start; padding:0 14px; }
+body.desk .tcol section.card, body.desk .tcol .flights { margin:14px 0 0; }
+body.desk .pair { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px; }
+body.desk .thumbs { grid-template-columns:repeat(5,minmax(0,1fr)); }
+body.desk:not(.viewonly) .or-drop { display:inline; font-weight:400; color:var(--heromut); }
+body.desk:not(.viewonly) .card .or-drop { color:var(--muted); }
+body.desk:not(.viewonly) .drop-hint { display:inline; margin-left:auto; font-size:13px; color:var(--muted); }
+
+/* Sheets become centered dialogs */
+body.desk .sheet { top:50%; bottom:auto; max-width:540px; border-radius:20px; transform:translate(-50%,-46%); opacity:0; transition:transform .2s ease, opacity .2s ease; max-height:86vh; padding:20px 22px 22px; box-shadow:var(--shadow); }
+body.desk .sheet.open { transform:translate(-50%,-50%); opacity:1; }
+body.desk .grab { display:none; }
+body.desk .toast { top:auto; bottom:28px; transform:translate(-50%,12px); }
+body.desk .toast.show { transform:translate(-50%,0); }
+
+/* Trip form: details and operations on the left, flights on the right */
+body.desk #screen-form .screen-inner { max-width:1200px; }
+body.desk #screen-form .topbar { padding:14px 20px 12px 12px; gap:12px; }
+body.desk .kbd-hint { display:inline; font-size:13px; color:var(--muted); white-space:nowrap; }
+body.desk .form-body { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.15fr); grid-template-areas:"d f" "o f" "s s"; gap:0 28px; align-items:start; padding:18px 24px 0; }
+body.desk .fa-details { grid-area:d; }
+body.desk .fa-flights { grid-area:f; }
+body.desk .fa-ops { grid-area:o; }
+body.desk .fa-save { grid-area:s; max-width:420px; justify-self:end; width:100%; }
+body.desk .fa-flights > .legacy-note, body.desk .fa-flights > .form-docs { margin:0 0 4px; }
+body.desk .leg-grid { grid-template-columns:repeat(4,minmax(0,1fr)); }
+body.desk #screen-viewer .screen-inner { max-width:1100px; }
+body.desk .viewer-body iframe { height:78vh; }
+
 /* Lock */
 .lock { display:flex; flex-direction:column; justify-content:center; min-height:100vh; min-height:100dvh; padding:calc(var(--safe-t) + 24px) 24px calc(var(--safe-b) + 24px); }
 .lock img { border-radius:18px; margin-bottom:18px; }
@@ -312,10 +386,14 @@ body.viewonly .list { padding-bottom:calc(24px + var(--safe-b)); }
   </div>
 </section>
 
+<!-- On a wide screen (1000 px+) the list and the open trip sit side by side. -->
+<div class="app" id="app">
+
 <!-- ═══ TRIP LIST ══════════════════════════════════════════════════════════ -->
 <section id="view-list" class="view hidden">
   <header class="topbar">
     <div style="flex:1;min-width:0"><div class="eyebrow" id="eyebrow">Travel log</div><h1 class="title">Travel log</h1></div>
+    <button class="new-btn owner-only" id="new-btn"><span data-ic="plus"></span>Log trip</button>
     <button class="icon-btn" id="search-btn" aria-label="Search" aria-expanded="false" data-ic="search"></button>
     <button class="icon-btn" id="app-menu-btn" aria-label="Menu" data-ic="more"></button>
   </header>
@@ -336,7 +414,7 @@ body.viewonly .list { padding-bottom:calc(24px + var(--safe-b)); }
 
 <!-- ═══ TRIP ═══════════════════════════════════════════════════════════════ -->
 <section id="view-trip" class="view hidden">
-  <header class="topbar" style="padding-left:8px">
+  <header class="topbar trip-bar">
     <button class="icon-btn" id="trip-back" aria-label="Back to trips" data-ic="back"></button>
     <div style="flex:1;min-width:0" id="trip-top"></div>
     <button class="icon-btn" id="trip-menu-btn" aria-label="Trip options" data-ic="more"></button>
@@ -349,13 +427,15 @@ body.viewonly .list { padding-bottom:calc(24px + var(--safe-b)); }
   </nav>
 </section>
 
+</div>
+
 <div class="backdrop" id="backdrop"></div>
 
 <!-- ═══ SHEET: add receipt ═════════════════════════════════════════════════ -->
 <div class="sheet" id="sheet-receipt" role="dialog" aria-modal="true" aria-labelledby="rc-title">
   <div class="grab"></div>
   <div class="sheet-head"><h2 id="rc-title">Add receipt</h2><span class="mono" id="rc-trip"></span></div>
-  <div class="pick">
+  <div class="pick" data-drop="pick">
     <label class="primary"><span data-ic="camera"></span>Take photo<input type="file" id="rc-camera" accept="image/*" capture="environment"></label>
     <label><span data-ic="file"></span>Choose file<input type="file" id="rc-file" accept="image/*,application/pdf"></label>
   </div>
@@ -458,9 +538,11 @@ body.viewonly .list { padding-bottom:calc(24px + var(--safe-b)); }
     <header class="topbar solid">
       <button class="icon-btn" id="form-cancel" aria-label="Cancel" data-ic="close"></button>
       <h1 id="form-title" style="flex:1;font-size:19px">Log a trip</h1>
+      <span class="kbd-hint" id="kbd-hint">Ctrl+S saves · Esc cancels</span>
       <button class="save-pill" id="form-save">Save</button>
     </header>
     <div class="form-body">
+      <div class="fa-details">
       <div class="grid2">
         <div class="field"><label for="f-company">Company</label><select id="f-company" aria-describedby="f-company-note"></select></div>
         <div class="field"><label for="f-status">Status</label><select id="f-status"></select></div>
@@ -475,9 +557,11 @@ body.viewonly .list { padding-bottom:calc(24px + var(--safe-b)); }
         <div class="field"><label for="f-start">Start</label><input id="f-start" type="date"></div>
         <div class="field"><label for="f-end">End</label><input id="f-end" type="date"></div>
       </div>
+      </div>
 
+      <div class="fa-flights">
       <div id="legacy-flight-note" class="legacy-note hidden"></div>
-      <div id="form-docs" class="form-docs hidden"></div>
+      <div id="form-docs" class="form-docs hidden" data-drop="flight"></div>
 
       <div class="form-label">DEPARTING FLIGHT</div>
       <div class="flight-card">
@@ -496,13 +580,19 @@ body.viewonly .list { padding-bottom:calc(24px + var(--safe-b)); }
           <input id="conf-return" class="input" placeholder="Confirmation #" autocapitalize="characters" autocorrect="off" spellcheck="false" aria-label="Return confirmation number">
         </div>
       </div>
+      </div>
 
+      <div class="fa-ops">
       <div class="form-label">OPERATIONS</div>
       <div class="field"><label for="f-equip">Equipment (comma-separated)</label><input id="f-equip" placeholder="Drone, thermal camera"></div>
       <div class="field"><label for="f-crew">Crew (comma-separated)</label><input id="f-crew" placeholder="Name (role), Name (role)"></div>
       <div class="field"><label for="f-notes">Notes</label><textarea id="f-notes" placeholder="Authorizations, coordination notes…"></textarea></div>
+      </div>
+
+      <div class="fa-save">
       <button class="btn" id="form-save-2" style="margin-top:6px">Save trip</button>
       <div class="err" id="form-err" aria-live="polite"></div>
+      </div>
     </div>
   </div>
 </div>
@@ -528,7 +618,7 @@ body.viewonly .list { padding-bottom:calc(24px + var(--safe-b)); }
 // The Apps Script web app this app talks to. The access key is NOT stored here:
 // each device enters it once.
 const API_URL = 'https://script.google.com/macros/s/AKfycbzOaohsvipdGgOU0B8XpW-FUt5QX0zUqFKXbHaHjSJL-UsUkICoORTf6oFSOw2wH2G9Tw/exec';
-const APP_VERSION = '2.3';
+const APP_VERSION = '2.4';
 
 const KEY_STORE   = 'travellog.key';
 const CACHE_STORE = 'travellog.cache';
@@ -745,7 +835,22 @@ function openScreen(id, replace) {
 // ═══ STARTUP ════════════════════════════════════════════════════════════════
 document.addEventListener('DOMContentLoaded', init);
 
+// ═══ DESKTOP LAYOUT ═════════════════════════════════════════════════════════
+// 1000 px and wider: list on the left, the open trip on the right, sheets as
+// centered dialogs, and a side-by-side trip form. Narrower stays phone layout.
+const deskQuery = window.matchMedia ? window.matchMedia('(min-width: 1000px)') : null;
+function isDesk() { return document.body.classList.contains('desk'); }
+function applyDesk() {
+  const on = !!(deskQuery && deskQuery.matches);
+  if (on === isDesk()) return;
+  document.body.classList.toggle('desk', on);
+  if ($('view-lock').classList.contains('hidden')) { showMain(); renderList(); if (state.tripId) renderTrip(); }
+}
+
 function init() {
+  document.body.classList.toggle('desk', !!(deskQuery && deskQuery.matches));
+  if (deskQuery) { if (deskQuery.addEventListener) deskQuery.addEventListener('change', applyDesk); else if (deskQuery.addListener) deskQuery.addListener(applyDesk); }
+  if (/Mac|iPhone|iPad/.test(navigator.platform || '')) $('kbd-hint').textContent = '\u2318S saves \u00b7 Esc cancels';
   document.querySelectorAll('[data-ic]').forEach(el => el.insertAdjacentHTML('afterbegin', ic(el.dataset.ic)));
   const catOpts = COST_CATS.map(c => '<option>' + esc(c) + '</option>').join('');
   $('rc-cat').innerHTML = catOpts; $('ct-cat').innerHTML = catOpts;
@@ -814,6 +919,7 @@ function bindEvents() {
   $('am-key').addEventListener('click', () => signOut('Enter your new access key.'));
   $('banner-retry').addEventListener('click', () => refresh());
   $('fab').addEventListener('click', () => openForm('add'));
+  $('new-btn').addEventListener('click', () => openForm('add'));
 
   document.querySelector('.tabs').addEventListener('click', e => {
     const b = e.target.closest('[data-tab]'); if (!b) return;
@@ -844,6 +950,9 @@ function bindEvents() {
     else if (act === 'add-photos') $('photo-input').click();
     else if (act === 'add-flightdoc') $('flightdoc-input').click();
     else if (act === 'view-file') openViewer(el.dataset.file, el.dataset.name);
+    else if (act === 'edit') openForm('edit');
+    else if (act === 'share') openShareSheet();
+    else if (act === 'new-trip') openForm('add');
   });
 
   $('tm-edit').addEventListener('click', () => openForm('edit', true));
@@ -888,6 +997,15 @@ function bindEvents() {
   $('viewer-back').addEventListener('click', navBack);
   $('backdrop').addEventListener('click', navBack);
 
+  // Keyboard (handy on a PC): Ctrl/⌘+S saves the trip form, Esc closes the top layer.
+  $('screen-form').addEventListener('input', () => { formDirty = true; });
+  document.addEventListener('keydown', onKey);
+
+  // Drag files from your computer onto Photos, Receipts, Flights or the receipt picker.
+  document.addEventListener('dragover', onDragOver);
+  document.addEventListener('dragleave', onDragLeave);
+  document.addEventListener('drop', onDrop);
+
   // Catch up when the app comes back to the foreground or the signal returns.
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState !== 'visible') return;
@@ -897,10 +1015,99 @@ function bindEvents() {
   window.addEventListener('online', () => { if (canSync()) refresh(); });
 }
 
+// ── Keyboard ─────────────────────────────────────────────────────────────────
+let formDirty = false, escArmed = 0;
+function onKey(e) {
+  const formOpen = $('screen-form').classList.contains('open');
+  if ((e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && (e.key === 's' || e.key === 'S')) {
+    if (!formOpen) return;
+    e.preventDefault();
+    if (!$('form-save').disabled) saveTripForm();
+    return;
+  }
+  if (e.key !== 'Escape' || e.isComposing) return;
+  if (!document.querySelector('.sheet.open, .screen.open')) return;
+  e.preventDefault();
+  // The form is the top layer only when no sheet is open over it. If it has
+  // unsaved changes, the first Esc warns and a second one (within 3 s) discards.
+  if (formOpen && !$('screen-viewer').classList.contains('open') && !document.querySelector('.sheet.open') && formDirty) {
+    if (Date.now() - escArmed > 3000) { escArmed = Date.now(); toast('Press Esc again to discard your changes'); return; }
+  }
+  escArmed = 0;
+  navBack();
+}
+
+// ── Drag and drop ────────────────────────────────────────────────────────────
+function hasFiles(e) { return !!(e.dataTransfer && Array.from(e.dataTransfer.types || []).indexOf('Files') !== -1); }
+function dropZone(e) {
+  if (!hasFiles(e) || isView() || !state.tripId || !e.target || !e.target.closest) return null;
+  const z = e.target.closest('[data-drop]');
+  return z && !z.classList.contains('hidden') ? z : null;
+}
+function clearDropMarks(keep) { document.querySelectorAll('.drop-on').forEach(el => { if (el !== keep) el.classList.remove('drop-on'); }); }
+function onDragOver(e) {
+  if (!hasFiles(e)) return;
+  e.preventDefault();                       // stops the browser opening the file itself
+  const z = dropZone(e);
+  e.dataTransfer.dropEffect = z ? 'copy' : 'none';
+  clearDropMarks(z);
+  if (z) z.classList.add('drop-on');
+}
+function onDragLeave(e) {
+  const z = e.target && e.target.closest ? e.target.closest('[data-drop]') : null;
+  if (z && !(e.relatedTarget && z.contains(e.relatedTarget))) z.classList.remove('drop-on');
+}
+function onDrop(e) {
+  if (!hasFiles(e)) return;
+  e.preventDefault();
+  const z = dropZone(e);
+  clearDropMarks(null);
+  if (!z) return;
+  const files = Array.from(e.dataTransfer.files || []);
+  const isImg = f => /^image\//.test(f.type), isDoc = f => isImg(f) || f.type === 'application/pdf';
+  const kind = z.dataset.drop;
+  if (kind === 'image') {
+    const imgs = files.filter(isImg);
+    if (!imgs.length) { toast('Photos need to be image files (JPG, PNG, HEIC…).'); return; }
+    if (imgs.length < files.length) toast('Skipped ' + (files.length - imgs.length) + ' file(s) that aren\u2019t images.');
+    uploadFiles(imgs, 'image');
+  } else if (kind === 'flight') {
+    const docs = files.filter(isDoc);
+    if (!docs.length) { toast('Flight documents need to be a PDF or an image.'); return; }
+    uploadFiles(docs, 'flight');
+  } else if (kind === 'receipt' || kind === 'pick') {
+    const f = files.find(isDoc);
+    if (!f) { toast('Receipts need to be a PDF or an image.'); return; }
+    if (kind === 'receipt') openReceiptSheet();
+    setPicked(f);
+    if (files.length > 1) toast('One receipt at a time. Added ' + (f.name || 'the first file') + '.');
+  }
+}
+
 function canSync() { return configured() && !!store.get(KEY_STORE) && $('view-lock').classList.contains('hidden'); }
 
 // ═══ LOCK / SYNC ════════════════════════════════════════════════════════════
-function showView(name) { ['lock','list','trip'].forEach(v => $('view-' + v).classList.toggle('hidden', v !== name)); }
+// name: 'lock' or 'main'. Main shows the list, the open trip, or (desktop) both.
+function showView(name) {
+  $('view-lock').classList.toggle('hidden', name !== 'lock');
+  if (name === 'lock') { $('view-list').classList.add('hidden'); $('view-trip').classList.add('hidden'); return; }
+  showMain();
+}
+function showMain() {
+  const desk = isDesk(), open = !!(state.tripId && findTrip(state.tripId));
+  $('view-list').classList.toggle('hidden', !desk && open);
+  $('view-trip').classList.toggle('hidden', !desk && !open);
+  $('view-trip').classList.toggle('no-trip', !open);
+  if (desk && !open) renderEmptyPane();
+}
+function renderEmptyPane() {
+  const any = state.trips.length > 0;
+  $('trip-top').innerHTML = '';
+  $('trip-body').innerHTML = '<div class="pane-empty">' + ic('ticket') +
+    '<b>' + (any ? 'Pick a trip on the left' : state.lastSync ? 'No trips yet' : 'Loading trips\u2026') + '</b>' +
+    (any ? '<span>Its flights, costs, receipts and photos show here.</span>' : '') +
+    (state.lastSync || any ? '<button class="owner-only" data-act="new-trip">+ Log a trip</button>' : '') + '</div>';
+}
 
 function showLock(msg) {
   showView('lock');
@@ -971,13 +1178,15 @@ function handleErr(e, errId) {
 }
 
 // ═══ LIST ═══════════════════════════════════════════════════════════════════
-function showList() { showView('list'); renderList(); }
+function showList() { showView('main'); renderList(); }
 
 function rerender() {
   renderList();
   if (state.tripId) {
     if (findTrip(state.tripId)) renderTrip();
-    else { state.tripId = null; navTo(0); }
+    else { state.tripId = null; navTo(0); showMain(); }
+  } else if (isDesk() && $('view-lock').classList.contains('hidden')) {
+    renderEmptyPane();
   }
 }
 
@@ -1069,7 +1278,7 @@ function nextCardHTML(t) {
       '</div></div>';
   }
   const conf = legs.length ? legs[0].confirmation : '';
-  return '<button class="next" data-trip="' + esc(t.id) + '" aria-label="' + esc(label + ': ' + (t.jobName || t.id) + '. Open trip') + '">' +
+  return '<button class="next" data-trip="' + esc(t.id) + '"' + (t.id === state.tripId ? ' aria-current="true"' : '') + ' aria-label="' + esc(label + ': ' + (t.jobName || t.id) + '. Open trip') + '">' +
     '<div class="next-top"><span class="next-label">' + esc(label.toUpperCase()) + '</span><span class="next-id">' + esc(t.id) + '</span></div>' +
     '<span class="next-title">' + esc(t.jobName || 'Untitled job') + '</span>' +
     '<div class="next-sub">' + esc([t.client, t.location, dateRange(t)].filter(Boolean).join(' · ')) + '</div>' +
@@ -1089,7 +1298,7 @@ function rowHTML(t) {
   else if (t.location || days) parts.push('Ground');
   const sub = parts.join(' · ');
   const total = tripTotal(t.id);
-  return '<button class="row" data-trip="' + esc(t.id) + '">' +
+  return '<button class="row" data-trip="' + esc(t.id) + '"' + (t.id === state.tripId ? ' aria-current="true"' : '') + '>' +
     '<span class="datebox">' + (d ? '<small>' + d.toLocaleDateString('en-US', { month:'short' }).toUpperCase() + '</small><b>' + d.getDate() + '</b>' : '<small>NO</small><small>DATE</small>') + '</span>' +
     '<span class="row-main">' +
       '<span class="row-top"><span class="tid" style="color:' + companyColor(t.company) + '">' + esc(t.id) + '</span>' + statusPill(t.status) +
@@ -1102,14 +1311,20 @@ function rowHTML(t) {
 // ═══ TRIP VIEW ══════════════════════════════════════════════════════════════
 function openTrip(id) {
   if (!findTrip(id)) return;
+  if (state.tripId && isDesk()) {
+    // Desktop, a trip is already open: swap it in place (no extra Back step).
+    state.tripId = id; renderTrip(); showMain(); $('view-trip').scrollTop = 0; renderList();
+    return;
+  }
   state.listScroll = window.scrollY;
   state.tripId = id;
   renderTrip();
-  showView('trip'); window.scrollTo(0, 0);
+  showMain(); $('view-trip').scrollTop = 0; window.scrollTo(0, 0);
+  if (isDesk()) renderList();
   navPush(() => {
     state.tripId = null;
-    showView('list'); renderList();
-    window.scrollTo(0, state.listScroll);
+    showMain(); renderList();
+    if (!isDesk()) window.scrollTo(0, state.listScroll);
   });
 }
 
@@ -1123,16 +1338,25 @@ function renderTrip() {
   const receipts = t.receiptIds || [], photos = t.imageIds || [];
   const days = t.dateStart && t.dateEnd ? daysBetween(t.dateStart, t.dateEnd) : 0;
 
-  let h = '<div class="trip-head">' + statusPill(t.status) +
+  // Desktop shows the action buttons here, beside the title, instead of the bottom bar.
+  let h = '<div class="trip-head"><div class="th-main">' + statusPill(t.status) +
     '<h1>' + esc(t.jobName || 'Untitled job') + '</h1>' +
-    '<p>' + esc([t.client, t.location].filter(Boolean).join(' · ') || 'No client or location') + '</p></div>';
+    '<p>' + esc([t.client, t.location].filter(Boolean).join(' · ') || 'No client or location') + '</p></div>' +
+    '<div class="head-acts owner-only">' +
+      '<button class="primary" data-act="add-receipt">' + ic('camera') + 'Add receipt</button>' +
+      '<button data-act="add-cost">+ Cost</button>' +
+      '<button data-act="edit">' + ic('edit') + 'Edit</button>' +
+      '<button data-act="share">' + ic('share') + 'Share</button></div></div>';
 
   h += '<div class="facts">' +
     '<div class="fact"><small>Dates</small><b>' + esc(shortRange(t)) + '</b></div>' +
     '<div class="fact"><small>On site</small><b>' + (days ? days + ' day' + (days > 1 ? 's' : '') : '—') + '</b></div>' +
-    '<div class="fact"><small>Spent</small><b class="mono" style="color:var(--cost)">' + moneyShort(total) + '</b></div></div>';
+    '<div class="fact"><small>Spent</small><b class="mono" style="color:var(--cost)">' + moneyShort(total) + '</b></div>' +
+    '<div class="fact desk-only"><small>Receipts</small><b>' + receipts.length + '</b></div></div>';
 
-  h += flightsHTML(t);
+  // Two columns on desktop; on a phone these wrappers stack as before.
+  h += '<div class="tcols"><div class="tcol">';
+  h += flightsHTML(t).replace('<section ', '<section data-drop="flight" ');
 
   h += '<section class="card" aria-label="Costs"><div class="card-head"><h2 class="cap">Costs' + (costs.length ? ' · ' + costs.length : '') + '</h2><button data-act="add-cost">+ Add</button></div>';
   if (costs.length) {
@@ -1144,9 +1368,9 @@ function renderTrip() {
   } else {
     h += '<p class="muted" style="padding:4px 0 6px">No costs logged yet.</p>';
   }
-  h += '</section>';
+  h += '</section></div><div class="tcol">';
 
-  h += '<section class="card" aria-label="Receipts"><div class="card-head"><h2 class="cap">Receipts' + (receipts.length ? ' · ' + receipts.length : '') + '</h2><button data-act="add-receipt">+ Add</button></div>';
+  h += '<section class="card" aria-label="Receipts" data-drop="receipt"><div class="card-head"><h2 class="cap">Receipts' + (receipts.length ? ' · ' + receipts.length : '') + '</h2><span class="drop-hint">Drop a receipt here</span><button data-act="add-receipt">+ Add</button></div>';
   h += receipts.length ? receipts.map((id, i) => {
     const c = costs.find(x => x.receiptId === id);
     return '<button class="line" data-act="view-file" data-file="' + esc(id) + '" data-name="Receipt ' + (i + 1) + '">' +
@@ -1156,15 +1380,18 @@ function renderTrip() {
   }).join('') : '<p class="muted" style="padding:4px 0 6px">No receipts yet.</p>';
   h += '</section>';
 
-  h += '<section class="card" aria-label="Photos"><div class="card-head"><h2 class="cap">Photos' + (photos.length ? ' · ' + photos.length : '') + '</h2><button data-act="add-photos">+ Add</button></div>';
+  h += '<section class="card" aria-label="Photos" data-drop="image"><div class="card-head"><h2 class="cap">Photos' + (photos.length ? ' · ' + photos.length : '') + '</h2><span class="drop-hint">Drop photos here</span><button data-act="add-photos">+ Add</button></div>';
   h += photos.length ? '<div class="thumbs">' + photos.map((id, i) =>
     '<button class="thumb" data-act="view-file" data-file="' + esc(id) + '" data-name="Photo ' + (i + 1) + '" aria-label="Photo ' + (i + 1) + '"><span class="spinner" style="margin:0"></span></button>').join('') + '</div>'
     : '<p class="muted" style="padding:4px 0 6px">No photos yet.</p>';
   h += '</section>';
 
+  h += '<div class="pair">';
   h += '<section class="card" aria-label="Crew"><h2 class="cap">Crew</h2>' + tagList(t.crew) + '</section>';
   h += '<section class="card" aria-label="Equipment"><h2 class="cap">Equipment</h2>' + tagList(t.equipment) + '</section>';
+  h += '</div>';
   h += '<section class="card" aria-label="Notes" style="margin-bottom:4px"><h2 class="cap">Notes</h2><p class="notes">' + esc(t.notes || 'No notes.') + '</p></section>';
+  h += '</div></div>';
 
   $('trip-body').innerHTML = h;
   loadThumbs();
@@ -1200,7 +1427,7 @@ function flightDocsHTML(t) {
   return '<div class="fl-docs">' + ids.map((id, i) =>
     '<button class="fl-doc" data-act="view-file" data-file="' + esc(id) + '" data-name="Flight document ' + (i + 1) + '">' +
       ic('ticket') + '<span class="grow">Flight document ' + (i + 1) + '</span><span class="fl-view">View</span></button>').join('') +
-    '<button class="fl-add" data-act="add-flightdoc">' + ic('plus') + 'Add e-ticket or itinerary</button></div>';
+    '<button class="fl-add" data-act="add-flightdoc">' + ic('plus') + 'Add e-ticket or itinerary<span class="or-drop">or drop it here</span></button></div>';
 }
 
 function dirHTML(label, legs, conf) {
@@ -1598,6 +1825,7 @@ function openForm(mode, fromMenu) {
   $('f-notes').value    = t ? (t.notes || '') : '';
   setFlightForm(t);
   renderFormDocs(t);
+  formDirty = false; escArmed = 0;
   openScreen('screen-form', !!fromMenu);
 }
 
@@ -1650,7 +1878,8 @@ async function saveTripForm() {
     crew:       split($('f-crew').value),
     notes:      $('f-notes').value.trim(),
     imageIds:   existing ? (existing.imageIds || [])   : [],
-    receiptIds: existing ? (existing.receiptIds || []) : []
+    receiptIds: existing ? (existing.receiptIds || []) : [],
+    flightDocIds: existing ? (existing.flightDocIds || []) : []
   };
 
   const btns = [$('form-save'), $('form-save-2')];

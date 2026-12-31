@@ -35,6 +35,15 @@ A phone-first web app for logging work trips: dates, flights (including connecti
 - Each link ends after 1, 7 or 30 days, or never, and can be turned off at any time from the app. Turning one link off doesn't affect any other link or your own access.
 - Opening a view link on your own phone leaves your full access as it is.
 
+**On a computer**
+- The same link works in any desktop browser, and Chrome or Edge can install it as a desktop app.
+- In a window 1000 px or wider, the trip list stays on the left and the open trip shows on the right. Clicking another trip swaps it in place.
+- The trip's buttons (Add receipt, + Cost, Edit, Share) sit beside its title. Pop-ups open as centered dialogs.
+- The edit form shows trip details and operations on the left and flights on the right, with each leg's airline, flight and airports on one row.
+- Drag files from your computer onto **Photos**, **Receipts** or **Flights**. A dropped receipt opens the receipt dialog, so you can add its cost.
+- **Ctrl+S** (⌘S on a Mac) saves the trip form. **Esc** closes the top dialog. If the form has unsaved changes, press Esc twice to discard them.
+- A narrower window switches back to the phone layout.
+
 **Built for the field**
 - **Light and dark modes.** Auto follows the phone's setting, or you pick one in the menu.
 - High-contrast colors. Body text is at least 15:1 and every text color at least 5.8:1, meeting the WCAG AAA standard in most places.
