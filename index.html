@@ -449,9 +449,10 @@ body.viewonly .list { padding-bottom:calc(24px + var(--safe-b)); }
     </header>
     <div class="form-body">
       <div class="grid2">
-        <div class="field"><label for="f-company">Company</label><select id="f-company"></select></div>
+        <div class="field"><label for="f-company">Company</label><select id="f-company" aria-describedby="f-company-note"></select></div>
         <div class="field"><label for="f-status">Status</label><select id="f-status"></select></div>
       </div>
+      <p class="muted hidden" id="f-company-note" aria-live="polite" style="font-size:14px;margin:-4px 0 12px;line-height:1.45"></p>
       <div class="field"><label for="f-name">Job name</label><input id="f-name" placeholder="Event security" aria-describedby="form-err"></div>
       <div class="grid2">
         <div class="field"><label for="f-client">Client</label><input id="f-client" placeholder="Organization"></div>
@@ -512,7 +513,7 @@ body.viewonly .list { padding-bottom:calc(24px + var(--safe-b)); }
 // The Apps Script web app this app talks to. The access key is NOT stored here:
 // each device enters it once.
 const API_URL = 'https://script.google.com/macros/s/AKfycbzOaohsvipdGgOU0B8XpW-FUt5QX0zUqFKXbHaHjSJL-UsUkICoORTf6oFSOw2wH2G9Tw/exec';
-const APP_VERSION = '2.1';
+const APP_VERSION = '2.2';
 
 const KEY_STORE   = 'travellog.key';
 const CACHE_STORE = 'travellog.cache';
@@ -551,7 +552,7 @@ const ICONS = {
 function ic(name) { return '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">' + (ICONS[name] || '') + '</svg>'; }
 
 // ═══ STATE + STORAGE ════════════════════════════════════════════════════════
-const state = { trips:[], costs:[], companies:[], access:{ role:'full' }, tab:'upcoming', search:'', tripId:null, lastSync:0, listScroll:0, formMode:'add' };
+const state = { trips:[], costs:[], companies:[], access:{ role:'full' }, tab:'upcoming', search:'', tripId:null, lastSync:0, listScroll:0, formMode:'add', formCompany:'' };
 const $ = id => document.getElementById(id);
 const store = {
   get(k)    { try { return localStorage.getItem(k); } catch(e) { return null; } },
@@ -846,6 +847,7 @@ function bindEvents() {
   $('form-save').addEventListener('click', saveTripForm);
   $('form-save-2').addEventListener('click', saveTripForm);
   $('f-name').addEventListener('input', () => { $('form-err').textContent = ''; });
+  $('f-company').addEventListener('change', updateCompanyNote);
   ['depart','return'].forEach(dir => {
     const box = $('legs-' + dir);
     box.addEventListener('input', () => updateLegs(dir));
@@ -1543,7 +1545,8 @@ function openForm(mode, fromMenu) {
   $('form-save-2').textContent = mode === 'edit' ? 'Update trip' : 'Save trip';
   $('form-err').textContent = '';
   $('f-company').value  = t ? t.company : companies[0].code;
-  $('f-company').disabled = !!t;    // a trip's ID prefix can't change after it's created
+  state.formCompany = t ? t.company : '';
+  updateCompanyNote();
   $('f-status').value   = t ? (t.status || 'Draft') : 'Draft';
   $('f-name').value     = t ? t.jobName  : '';
   $('f-client').value   = t ? t.client   : '';
@@ -1555,6 +1558,17 @@ function openForm(mode, fromMenu) {
   $('f-notes').value    = t ? (t.notes || '') : '';
   setFlightForm(t);
   openScreen('screen-form', !!fromMenu);
+}
+
+// Editing a trip: switching companies gives it a new ID on save, so say so first.
+function updateCompanyNote() {
+  const note = $('f-company-note'), code = $('f-company').value;
+  if (state.formMode === 'edit' && state.formCompany && code !== state.formCompany) {
+    note.textContent = 'Saving gives this trip a new ' + code + ' ID. Its flights, costs, receipts, photos and view links move with it.';
+    note.classList.remove('hidden');
+  } else {
+    note.textContent = ''; note.classList.add('hidden');
+  }
 }
 
 async function saveTripForm() {
@@ -1570,7 +1584,7 @@ async function saveTripForm() {
   const split = v => v.split(',').map(s => s.trim()).filter(Boolean);
   const trip = {
     id:         existing ? existing.id : '',
-    company:    existing ? existing.company : $('f-company').value,
+    company:    $('f-company').value,
     jobName:    name,
     client:     $('f-client').value.trim(),
     location:   $('f-location').value.trim(),
@@ -1592,7 +1606,15 @@ async function saveTripForm() {
   $('form-save-2').innerHTML = '<span class="spinner"></span>Saving…';
   try {
     const res = await api(mode === 'edit' ? 'updateTrip' : 'saveTrip', { trip });
-    if (mode === 'edit') {
+    let movedTo = '';
+    if (mode === 'edit' && res && res.id && res.id !== trip.id) {
+      // Company changed: the server gave the trip a new ID and moved its rows.
+      const oldId = trip.id;
+      trip.id = res.id; movedTo = res.id;
+      state.trips = state.trips.filter(x => x.id !== oldId).concat(trip);
+      state.costs.forEach(c => { if (c.tripId === oldId) c.tripId = res.id; });
+      if (state.tripId === oldId) state.tripId = res.id;
+    } else if (mode === 'edit') {
       const i = state.trips.findIndex(x => x.id === trip.id);
       if (i !== -1) state.trips[i] = trip;
     } else {
@@ -1603,7 +1625,7 @@ async function saveTripForm() {
     }
     sortTrips(); saveCache();
     navBack(); rerender();
-    toast(res && res.warning ? res.warning : (mode === 'edit' ? 'Trip updated' : 'Trip ' + trip.id + ' saved'));
+    toast(res && res.warning ? res.warning : movedTo ? 'Trip moved to ' + movedTo : (mode === 'edit' ? 'Trip updated' : 'Trip ' + trip.id + ' saved'));
   } catch(e) {
     handleErr(e, 'form-err');
   } finally {
