@@ -175,9 +175,9 @@ svg.ic { width:22px; height:22px; stroke:currentColor; fill:none; stroke-width:2
 .actionbar .primary { background:var(--acc); color:var(--onacc); border-color:var(--acc); font-size:17px; }
 
 /* ═══ SHEETS ═══ */
-.backdrop { position:fixed; inset:0; background:var(--scrim); z-index:40; opacity:0; pointer-events:none; transition:opacity .2s; }
+.backdrop { position:fixed; inset:0; background:var(--scrim); z-index:70; opacity:0; pointer-events:none; transition:opacity .2s; }
 .backdrop.open { opacity:1; pointer-events:auto; }
-.sheet { position:fixed; left:50%; bottom:0; width:100%; max-width:var(--w); transform:translate(-50%,105%); transition:transform .25s ease; background:var(--surf); border-radius:22px 22px 0 0; z-index:50; max-height:92vh; max-height:92dvh; overflow-y:auto; padding:10px 18px calc(18px + var(--safe-b)); visibility:hidden; }
+.sheet { position:fixed; left:50%; bottom:0; width:100%; max-width:var(--w); transform:translate(-50%,105%); transition:transform .25s ease; background:var(--surf); border-radius:22px 22px 0 0; z-index:75; max-height:92vh; max-height:92dvh; overflow-y:auto; padding:10px 18px calc(18px + var(--safe-b)); visibility:hidden; }
 .sheet.open { transform:translate(-50%,0); visibility:visible; }
 .grab { width:40px; height:5px; border-radius:3px; background:var(--line); margin:0 auto 12px; }
 .sheet-head { display:flex; justify-content:space-between; align-items:center; gap:10px; margin-bottom:12px; }
@@ -354,6 +354,33 @@ body.desk .leg-grid { grid-template-columns:repeat(4,minmax(0,1fr)); }
 body.desk #screen-viewer .screen-inner { max-width:1100px; }
 body.desk .viewer-body iframe { height:78vh; }
 
+/* People + companies (v5 server) */
+body:not(.multi) .multi-only, body:not(.admin) .admin-only, body.admin .member-only { display:none !important; }
+.card.flat { margin:12px 0 0; }
+.who { display:flex; align-items:center; gap:12px; padding-bottom:12px; margin-bottom:4px; border-bottom:1px solid var(--line); }
+.avatar { width:44px; height:44px; border-radius:50%; background:var(--acc-soft); color:var(--acct); display:flex; align-items:center; justify-content:center; font-weight:700; font-size:18px; flex-shrink:0; }
+.who .grow { flex:1; min-width:0; }
+.who b { display:block; font-size:16px; }
+.who small { display:block; font-size:13px; color:var(--muted); }
+.prow { display:flex; align-items:center; gap:6px; padding:12px 0; border-bottom:1px solid var(--line); flex-wrap:wrap; }
+.prow:last-child { border-bottom:none; }
+.prow .grow { flex:1; min-width:150px; }
+.prow .grow b { display:block; font-size:16px; }
+.prow .grow small { display:block; font-size:13px; color:var(--muted); margin-top:2px; }
+.prow.off .grow b { color:var(--muted); }
+.prow button { min-height:40px; padding:0 8px; border-radius:10px; font-size:15px; font-weight:700; color:var(--acct); }
+.prow button.bad { color:var(--bad-t); }
+.prow button.confirm { background:var(--bad-b); }
+.pill.st-you { background:var(--info-b); color:var(--info-t); }
+.swatch { width:14px; height:14px; border-radius:4px; flex-shrink:0; align-self:center; }
+.co-grid { display:grid; grid-template-columns:110px minmax(0,1fr); gap:10px; }
+.keyrow { display:flex; gap:8px; }
+.keyrow input { flex:1; min-width:0; }
+.keyrow button { white-space:nowrap; font-size:15px; padding:0 12px; }
+.howto { background:var(--bg); border:2px dashed var(--line); }
+.howto p { font-size:14px; color:var(--muted); line-height:1.55; margin-top:6px; }
+.link-btn { color:var(--acct); font-weight:700; min-height:40px; }
+
 /* Lock */
 .lock { display:flex; flex-direction:column; justify-content:center; min-height:100vh; min-height:100dvh; padding:calc(var(--safe-t) + 24px) 24px calc(var(--safe-b) + 24px); }
 .lock img { border-radius:18px; margin-bottom:18px; }
@@ -487,6 +514,7 @@ body.desk .viewer-body iframe { height:78vh; }
 <!-- ═══ SHEET: app menu ════════════════════════════════════════════════════ -->
 <div class="sheet" id="sheet-app-menu" role="dialog" aria-modal="true" aria-label="Menu">
   <div class="grab"></div>
+  <div class="who multi-only owner-only" id="am-who"></div>
   <div class="cap">Appearance</div>
   <div class="seg" role="group" aria-label="Appearance">
     <button data-theme-choice="auto" aria-pressed="true">Auto</button>
@@ -494,9 +522,12 @@ body.desk .viewer-body iframe { height:78vh; }
     <button data-theme-choice="dark" aria-pressed="false">Dark</button>
   </div>
   <p class="muted" style="font-size:13px;margin-bottom:6px">Auto follows your phone's light or dark setting.</p>
+  <button class="menu-item owner-only multi-only" id="am-companies"><span data-ic="building"></span>My companies</button>
+  <button class="menu-item owner-only admin-only" id="am-people"><span data-ic="people"></span>People</button>
   <button class="menu-item owner-only" id="am-share"><span data-ic="share"></span>Share a view link</button>
   <button class="menu-item" id="am-refresh"><span data-ic="refresh"></span>Refresh now</button>
-  <button class="menu-item owner-only" id="am-key"><span data-ic="key"></span>Change access key</button>
+  <button class="menu-item owner-only multi-only member-only" id="am-mykey"><span data-ic="key"></span>Change my key</button>
+  <button class="menu-item owner-only" id="am-key"><span data-ic="close"></span>Sign out on this device</button>
   <p class="muted" id="am-info" style="padding-top:12px;font-size:13px"></p>
 </div>
 
@@ -597,6 +628,89 @@ body.desk .viewer-body iframe { height:78vh; }
   </div>
 </div>
 
+<!-- ═══ SCREEN: my companies (also the first-run welcome) ══════════════════ -->
+<div class="screen" id="screen-companies" role="dialog" aria-modal="true" aria-labelledby="co-title">
+  <div class="screen-inner">
+    <header class="topbar solid">
+      <button class="icon-btn" id="co-back" aria-label="Back" data-ic="back"></button>
+      <h1 id="co-title" style="flex:1;font-size:19px">My companies</h1>
+    </header>
+    <div class="form-body">
+      <p class="muted" id="co-intro" style="line-height:1.5"></p>
+      <div class="card flat" id="co-list" aria-live="polite"></div>
+      <div class="card flat">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px">
+          <h2 class="cap" id="co-form-title">Add a company</h2>
+          <button class="link-btn hidden" id="co-cancel">Cancel</button>
+        </div>
+        <div class="co-grid">
+          <div class="field"><label for="co-code">Code</label><input id="co-code" class="mono" maxlength="5" autocapitalize="characters" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="ABC" aria-describedby="co-hint"></div>
+          <div class="field"><label for="co-name">Name</label><input id="co-name" maxlength="60" autocomplete="off" placeholder="Company name"></div>
+        </div>
+        <p class="muted" id="co-hint" style="font-size:13px;margin:-4px 0 12px;line-height:1.45">2–5 letters. The code starts each trip's ID. It can't change once a trip uses it, but the name can.</p>
+        <button class="btn-ghost" id="co-save" style="width:100%">+ Add company</button>
+        <div class="err" id="co-err" aria-live="polite"></div>
+      </div>
+      <button class="btn hidden" id="co-start" style="margin-top:16px">Start logging trips</button>
+      <p class="muted hidden" id="co-start-note" style="text-align:center;font-size:13px;margin-top:8px">Just personal trips? Add one company, like your own name.</p>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ SCREEN: people (owner only) ════════════════════════════════════════ -->
+<div class="screen" id="screen-people" role="dialog" aria-modal="true" aria-labelledby="pp-screen-title">
+  <div class="screen-inner">
+    <header class="topbar solid">
+      <button class="icon-btn" id="pp-back" aria-label="Back" data-ic="back"></button>
+      <h1 id="pp-screen-title" style="flex:1;font-size:19px">People</h1>
+    </header>
+    <div class="form-body">
+      <p class="muted" style="line-height:1.5">Each person gets their own key and sees only their own trips, costs and files. The app doesn't show you theirs either.</p>
+      <div class="card flat" id="pp-list" aria-live="polite"></div>
+      <button class="btn" id="pp-add" style="margin-top:16px">+ Add a person</button>
+      <div class="card flat howto">
+        <b style="font-size:15px">How it works</b>
+        <p>• <b>Turn off</b> stops their key right away. Their trips and files stay, and <b>Turn on</b> brings them back.<br>• <b>New key</b> replaces a lost key. The old one stops working.<br>• Their uploads go in their own folder under <b>People</b> in your Drive folder, and their trips are rows in your Sheet, so you can see those there.</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ SHEET: add a person / new key ══════════════════════════════════════ -->
+<div class="sheet" id="sheet-person" role="dialog" aria-modal="true" aria-labelledby="ps-title">
+  <div class="grab"></div>
+  <div id="ps-form">
+    <div class="sheet-head"><h2 id="ps-title">Add a person</h2></div>
+    <div class="field" id="ps-name-field"><label for="ps-name">Name</label><input id="ps-name" maxlength="40" autocomplete="off" placeholder="First and last name"></div>
+    <div class="field"><label for="ps-key">Access key</label>
+      <div class="keyrow"><input id="ps-key" class="input mono" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="a few words work well" aria-describedby="ps-hint ps-err"><button type="button" class="btn-ghost" id="ps-make">Make one up</button></div>
+    </div>
+    <p class="muted" id="ps-hint" style="font-size:13px;margin:-4px 0 12px;line-height:1.45">Type your own (at least 10 letters or numbers) or tap <b>Make one up</b>. Capitals, spaces and dashes don't matter. It can't match anyone else's key.</p>
+    <button class="btn" id="ps-save">Add person</button>
+    <div class="err" id="ps-err" aria-live="polite"></div>
+  </div>
+  <div id="ps-done" class="hidden">
+    <div class="share-ok"><span data-ic="check"></span><span id="ps-done-text"></span></div>
+    <p class="muted" id="ps-done-sub" style="font-size:14px;line-height:1.5;margin-bottom:10px"></p>
+    <div class="share-link" id="ps-link"></div>
+    <div class="mono" id="ps-keyline" style="font-size:13px;color:var(--muted);margin:-2px 0 12px"></div>
+    <div class="grid2"><button class="btn-ghost" id="ps-copy">Copy link</button><button class="btn" id="ps-send" style="height:48px;line-height:48px">Share…</button></div>
+    <p class="muted" style="font-size:13px;margin-top:12px;line-height:1.45">They can change their key from their own menu. After that, only they know it.</p>
+  </div>
+</div>
+
+<!-- ═══ SHEET: change my key (people other than the owner) ════════════════ -->
+<div class="sheet" id="sheet-mykey" role="dialog" aria-modal="true" aria-labelledby="mk-title">
+  <div class="grab"></div>
+  <div class="sheet-head"><h2 id="mk-title">Change my key</h2></div>
+  <p class="muted" style="font-size:14px;line-height:1.5;margin-bottom:12px">Pick a new key only you know. Your old key stops working, so other phones or computers you use will ask for the new one.</p>
+  <div class="field"><label for="mk-key">New key</label>
+    <div class="keyrow"><input id="mk-key" class="input mono" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="at least 10 letters or numbers" aria-describedby="mk-err"><button type="button" class="btn-ghost" id="mk-make">Make one up</button></div>
+  </div>
+  <button class="btn" id="mk-save">Save new key</button>
+  <div class="err" id="mk-err" aria-live="polite"></div>
+</div>
+
 <!-- ═══ SCREEN: file viewer ════════════════════════════════════════════════ -->
 <div class="screen" id="screen-viewer" role="dialog" aria-modal="true" aria-labelledby="viewer-title">
   <div class="screen-inner">
@@ -618,7 +732,7 @@ body.desk .viewer-body iframe { height:78vh; }
 // The Apps Script web app this app talks to. The access key is NOT stored here:
 // each device enters it once.
 const API_URL = 'https://script.google.com/macros/s/AKfycbzOaohsvipdGgOU0B8XpW-FUt5QX0zUqFKXbHaHjSJL-UsUkICoORTf6oFSOw2wH2G9Tw/exec';
-const APP_VERSION = '2.4';
+const APP_VERSION = '2.5';
 
 const KEY_STORE   = 'travellog.key';
 const CACHE_STORE = 'travellog.cache';
@@ -653,6 +767,8 @@ const ICONS = {
   key:    '<circle cx="8" cy="15" r="4"/><path d="M10.85 12.15L19 4M18 5l2 2M15 8l2 2"/>',
   ticket: '<path d="M15 5v2M15 11v2M15 17v2"/><path d="M5 5h14a2 2 0 0 1 2 2v3a2 2 0 0 0 0 4v3a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-3a2 2 0 0 0 0-4V7a2 2 0 0 1 2-2"/>',
   share:  '<path d="M4 12v7a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7"/><path d="M16 6l-4-4l-4 4M12 2v14"/>',
+  building:'<path d="M3 21h18M5 21V7l8-4v18M19 21V11l-6-4"/><path d="M9 9v.01M9 12v.01M9 15v.01M9 18v.01"/>',
+  people: '<circle cx="9" cy="7" r="4"/><path d="M3 21v-2a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v2M16 3.13a4 4 0 0 1 0 7.75M21 21v-2a4 4 0 0 0-3-3.85"/>',
   clip:   '<path d="M15 7l-6.5 6.5a1.5 1.5 0 0 0 3 3L18 10a3 3 0 0 0-6-6l-6.5 6.5a4.5 4.5 0 0 0 9 9L21 13"/>'
 };
 function ic(name) { return '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">' + (ICONS[name] || '') + '</svg>'; }
@@ -677,7 +793,8 @@ function applyData(d, fromCache) {
   state.trips = Array.isArray(d.trips) ? d.trips : [];
   state.costs = Array.isArray(d.costs) ? d.costs : [];
   state.companies = normalizeCompanies(d.companies);
-  state.access = d.access && d.access.role === 'view' ? d.access : { role: 'full' };
+  state.access = d.access && typeof d.access === 'object' ? d.access : { role: 'full' };
+  if (state.access.role !== 'view') state.access.role = 'full';
   sortTrips();
   state.lastSync = fromCache ? (d.savedAt || 0) : Date.now();
   applyAccess();
@@ -687,8 +804,14 @@ function applyData(d, fromCache) {
 // The app hides every control that changes something. The server refuses
 // those changes anyway, so this is about a clean screen, not security.
 function isView() { return state.access && state.access.role === 'view'; }
+// v5 servers say who you are. Older ones don't, and then People, My companies
+// and Change my key stay hidden.
+function me() { return (state.access && state.access.user) || null; }
+function isAdmin() { return !isView() && !!(me() && me().isOwner); }
 function applyAccess() {
   document.body.classList.toggle('viewonly', isView());
+  document.body.classList.toggle('multi', !!me());
+  document.body.classList.toggle('admin', isAdmin());
   const bar = $('viewbar');
   if (isView()) {
     const until = state.access.expires ? new Date(state.access.expires).toLocaleDateString('en-US', { month:'short', day:'numeric' }) : '';
@@ -703,6 +826,7 @@ function openSharedTrip() {
   if (isView() && state.access.tripId && findTrip(state.access.tripId) && !state.tripId) openTrip(state.access.tripId);
 }
 function authMessage(e) {
+  if (!isView() && e && /turned off/i.test(e.message || '')) return e.message;
   return isView() ? 'This view link has expired or was turned off. Ask the person who shared it for a new one.'
                   : 'Your access key no longer works. Enter a new one.';
 }
@@ -869,7 +993,7 @@ function init() {
     if (!cur || curIsView) {
       if (cur !== linkKey) { store.set(KEY_STORE, linkKey); store.del(CACHE_STORE); }
     } else if (cur !== linkKey) {
-      notice = 'That\u2019s a view link. Your own access on this device stays as it is.';
+      notice = 'That link is for a different key. Your own access on this device stays as it is.';
     }
     history.replaceState({ d: 0 }, '', location.pathname + location.search);
   }
@@ -884,7 +1008,7 @@ function init() {
   showList();
   openSharedTrip();
   if (notice) toast(notice);
-  refresh().then(ok => { if (ok) openSharedTrip(); });
+  refresh().then(ok => { if (ok) { openSharedTrip(); maybeWelcome(); } });
 }
 
 function bindEvents() {
@@ -901,8 +1025,32 @@ function bindEvents() {
   $('search').addEventListener('input', e => { state.search = e.target.value; renderList(); });
   $('app-menu-btn').addEventListener('click', () => {
     $('am-info').textContent = 'Version ' + APP_VERSION + (state.lastSync ? ' · Last synced ' + fmtAgo(state.lastSync) : '');
+    const u = me();
+    $('am-who').innerHTML = u ? '<span class="avatar">' + esc((u.name || '?').charAt(0).toUpperCase()) + '</span><span class="grow"><b>Signed in as ' + esc(u.name || '') + '</b>' +
+      '<small>' + (u.isOwner ? 'Owner · manages who has access' : 'Your trips are visible only to you') + '</small></span>' : '';
     openSheet('sheet-app-menu');
   });
+  $('am-companies').addEventListener('click', () => openCompanies(false, true));
+  $('am-people').addEventListener('click', () => openPeople(true));
+  $('am-mykey').addEventListener('click', () => openMyKey(true));
+  $('co-back').addEventListener('click', navBack);
+  $('co-start').addEventListener('click', navBack);
+  $('co-save').addEventListener('click', saveCompanyForm);
+  $('co-cancel').addEventListener('click', () => { resetCompanyForm(); $('co-err').textContent = ''; });
+  $('co-list').addEventListener('click', onCompanyListClick);
+  ['co-code','co-name'].forEach(id => $(id).addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); saveCompanyForm(); } }));
+  $('co-code').addEventListener('input', e => { const v = e.target.value.toUpperCase().replace(/[^A-Z]/g, ''); if (v !== e.target.value) e.target.value = v; $('co-err').textContent = ''; });
+  $('pp-back').addEventListener('click', navBack);
+  $('pp-add').addEventListener('click', () => openPersonSheet('add'));
+  $('pp-list').addEventListener('click', onPeopleClick);
+  $('ps-make').addEventListener('click', () => { $('ps-key').value = makeKey(); $('ps-err').textContent = ''; });
+  $('ps-save').addEventListener('click', savePerson);
+  $('ps-key').addEventListener('keydown', e => { if (e.key === 'Enter') savePerson(); });
+  $('ps-copy').addEventListener('click', () => copyLink($('ps-link').textContent));
+  $('ps-send').addEventListener('click', () => sendLink($('ps-link').textContent, '', 'Your sign-in link for Travel Log. Open it on your phone, then add it to your home screen to use it like an app:'));
+  $('mk-make').addEventListener('click', () => { $('mk-key').value = makeKey(); $('mk-err').textContent = ''; });
+  $('mk-save').addEventListener('click', saveMyKey);
+  $('mk-key').addEventListener('keydown', e => { if (e.key === 'Enter') saveMyKey(); });
   document.querySelectorAll('[data-theme-choice]').forEach(b => b.addEventListener('click', () => {
     store.set(THEME_STORE, b.dataset.themeChoice); applyTheme(b.dataset.themeChoice);
   }));
@@ -1119,7 +1267,7 @@ function showLock(msg) {
 function signOut(msg) {
   navTo(0);
   store.del(KEY_STORE); store.del(CACHE_STORE);
-  state.trips = []; state.costs = []; state.companies = []; state.lastSync = 0; state.tripId = null;
+  state.trips = []; state.costs = []; state.companies = []; state.lastSync = 0; state.tripId = null; coWelcome = false;
   state.access = { role: 'full' }; applyAccess();
   fileCache.clear();
   showLock(msg);
@@ -1140,8 +1288,9 @@ async function unlock() {
     $('banner').classList.add('hidden');
     showList();
     openSharedTrip();
+    maybeWelcome();
   } catch(e) {
-    err.textContent = e.kind === 'auth' ? 'That key isn\u2019t recognized. Check it and try again.' : e.message;
+    err.textContent = e.kind === 'auth' ? (/turned off/i.test(e.message || '') ? e.message : 'That key isn\u2019t recognized. Check it and try again.') : e.message;
   } finally {
     btn.disabled = false; btn.textContent = 'Unlock';
   }
@@ -1706,9 +1855,9 @@ async function copyLink(url) {
   }
 }
 
-async function sendLink(url, label) {
+async function sendLink(url, label, text) {
   if (navigator.share) {
-    try { await navigator.share({ title: 'Travel Log', text: 'Here\u2019s a view-only link' + (label ? ' for ' + label : '') + ':', url }); }
+    try { await navigator.share({ title: 'Travel Log', text: text || ('Here\u2019s a view-only link' + (label ? ' for ' + label : '') + ':'), url }); }
     catch(e) { if (e.name !== 'AbortError') copyLink(url); }
   } else {
     copyLink(url);
@@ -1801,10 +1950,243 @@ async function deleteCurrentTrip() {
   }
 }
 
+// ═══ MY COMPANIES ═══════════════════════════════════════════════════════════
+// Everyone keeps their own list. The code starts each trip's ID (ABC-013), so
+// a code your trips use can't change or go away; the name can.
+let coEdit = null, coWelcome = false, coBusy = false;
+function coTrips(code) { return state.trips.filter(t => t.company === code).length; }
+
+function maybeWelcome() {
+  if (!me() || isView() || state.companies.length || coWelcome) return;
+  if (document.querySelector('.sheet.open, .screen.open')) return;
+  openCompanies(true, false);
+}
+
+function openCompanies(welcome, replace) {
+  coWelcome = !!welcome;
+  resetCompanyForm(); $('co-err').textContent = '';
+  renderCompanies();
+  openScreen('screen-companies', replace);
+  if (coWelcome && !state.companies.length) setTimeout(() => $('co-code').focus(), 50);
+}
+
+function renderCompanies() {
+  const u = me(), list = state.companies;
+  $('co-title').textContent = coWelcome ? 'Welcome' + (u && u.name ? ', ' + u.name.split(' ')[0] : '') : 'My companies';
+  $('co-intro').textContent = coWelcome
+    ? 'Add the companies you travel for. You can add more or rename them later from the menu.'
+    : 'Trips are logged under one of these. The code starts each trip\u2019s ID, like ' + ((list[0] && list[0].code) || 'ABC') + '-013. Only you see your list.';
+  $('co-list').innerHTML = list.length ? list.map((c, i) => {
+    const n = coTrips(c.code);
+    return '<div class="prow"><span class="swatch" style="background:var(--c' + (i % 3 + 1) + ')"></span>' +
+      '<span class="grow"><b><span class="mono">' + esc(c.code) + '</span> · ' + esc(c.name) + '</b><small>' + (n ? n + ' trip' + (n > 1 ? 's' : '') : 'No trips yet') + '</small></span>' +
+      '<button data-co-edit="' + esc(c.code) + '">Edit</button>' +
+      (n ? '' : '<button class="bad" data-co-remove="' + esc(c.code) + '">Remove</button>') + '</div>';
+  }).join('') : '<p class="muted" style="padding:6px 0">No companies yet. Add your first one below.</p>';
+  $('co-start').classList.toggle('hidden', !coWelcome);
+  $('co-start-note').classList.toggle('hidden', !coWelcome);
+  $('co-start').disabled = !list.length;
+}
+
+function resetCompanyForm() {
+  coEdit = null;
+  $('co-code').value = ''; $('co-name').value = ''; $('co-code').disabled = false;
+  $('co-form-title').textContent = 'Add a company';
+  $('co-save').textContent = '+ Add company';
+  $('co-cancel').classList.add('hidden');
+}
+
+function onCompanyListClick(e) {
+  const ed = e.target.closest('[data-co-edit]');
+  if (ed) {
+    const c = state.companies.find(x => x.code === ed.dataset.coEdit); if (!c) return;
+    coEdit = c.code;
+    $('co-code').value = c.code; $('co-name').value = c.name;
+    $('co-code').disabled = coTrips(c.code) > 0;
+    $('co-form-title').textContent = 'Edit ' + c.code;
+    $('co-save').textContent = 'Save changes';
+    $('co-cancel').classList.remove('hidden');
+    $('co-err').textContent = '';
+    $('co-name').focus();
+    return;
+  }
+  const rm = e.target.closest('[data-co-remove]');
+  if (rm) {
+    if (!rm.classList.contains('confirm')) {
+      document.querySelectorAll('#co-list .confirm').forEach(b => { b.classList.remove('confirm'); b.textContent = 'Remove'; });
+      rm.classList.add('confirm'); rm.textContent = 'Tap again to remove';
+      return;
+    }
+    const code = rm.dataset.coRemove;
+    if (coEdit === code) resetCompanyForm();
+    saveCompanyList(state.companies.filter(x => x.code !== code), code + ' removed');
+  }
+}
+
+function saveCompanyForm() {
+  if (coBusy) return;
+  const err = $('co-err');
+  const code = $('co-code').value.trim().toUpperCase(), name = $('co-name').value.trim();
+  if (!/^[A-Z]{2,5}$/.test(code)) { err.textContent = 'The code needs 2 to 5 letters (A–Z).'; $('co-code').focus(); return; }
+  if (!name) { err.textContent = 'Give the company a name.'; $('co-name').focus(); return; }
+  if (state.companies.some(x => x.code === code && x.code !== coEdit)) { err.textContent = 'You already have ' + code + '.'; return; }
+  let list;
+  if (coEdit) list = state.companies.map(x => x.code === coEdit ? { code, name } : x);
+  else list = state.companies.concat({ code, name });
+  const msg = coEdit ? 'Saved' : code + ' added';
+  saveCompanyList(list, msg).then(ok => { if (ok) resetCompanyForm(); });
+}
+
+async function saveCompanyList(list, okMsg) {
+  coBusy = true; $('co-save').disabled = true; $('co-err').textContent = '';
+  try {
+    const res = await api('saveCompanies', { companies: list });
+    state.companies = normalizeCompanies(res.companies);
+    saveCache(); renderCompanies(); rerender();
+    toast(okMsg);
+    return true;
+  } catch(e) {
+    handleErr(e, 'co-err');
+    return false;
+  } finally {
+    coBusy = false; $('co-save').disabled = false;
+  }
+}
+
+// ═══ PEOPLE (owner only) ════════════════════════════════════════════════════
+let people = [], personMode = 'add', personTarget = null;
+
+function makeKey() {
+  const a = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789', b = new Uint8Array(20);
+  crypto.getRandomValues(b);
+  let out = '';
+  for (let i = 0; i < 20; i++) { out += a[b[i] % a.length]; if (i % 4 === 3 && i < 19) out += '-'; }
+  return out;
+}
+function keyLength(k) { return String(k || '').replace(/[\s-]/g, '').length; }
+
+function openPeople(replace) {
+  $('pp-list').innerHTML = '<p class="muted" style="padding:8px 0"><span class="spinner"></span>Loading…</p>';
+  openScreen('screen-people', replace);
+  loadPeople();
+}
+async function loadPeople() {
+  try {
+    people = await api('listPeople');
+    renderPeople();
+  } catch(e) {
+    if (e.kind === 'auth') { handleErr(e); return; }
+    $('pp-list').innerHTML = '<p class="err" style="margin:6px 0">' + esc(e.message) + '</p>';
+  }
+}
+function renderPeople() {
+  const n = people.length;
+  $('pp-list').innerHTML = '<div class="cap" style="margin-bottom:2px">' + n + ' ' + (n === 1 ? 'person' : 'people') + '</div>' + people.map(p => {
+    const trips = p.trips + ' trip' + (p.trips === 1 ? '' : 's');
+    if (p.isOwner) {
+      return '<div class="prow"><span class="grow"><b>' + esc(p.name) + ' <span class="pill st-you">You · owner</span></b><small>' + trips + ' · your key is MY_KEY in Code.gs</small></span></div>';
+    }
+    if (!p.active) {
+      return '<div class="prow off"><span class="grow"><b>' + esc(p.name) + ' <span class="pill">Turned off</span></b><small>' + trips + ' kept' + (p.offSince ? ' · off since ' + esc(fmtShort(p.offSince.slice(0, 10))) : '') + '</small></span>' +
+        '<button data-pact="on" data-id="' + esc(p.id) + '">Turn on</button></div>';
+    }
+    const used = p.lastUsed ? 'last used ' + fmtAgo(new Date(p.lastUsed).getTime()) : 'hasn\u2019t signed in yet';
+    return '<div class="prow"><span class="grow"><b>' + esc(p.name) + ' <span class="pill st-confirmed">Active</span></b><small>' + trips + ' · ' + esc(used) + '</small></span>' +
+      '<button data-pact="key" data-id="' + esc(p.id) + '">New key</button><button class="bad" data-pact="off" data-id="' + esc(p.id) + '">Turn off</button></div>';
+  }).join('');
+}
+async function onPeopleClick(e) {
+  const b = e.target.closest('[data-pact]'); if (!b || b.disabled) return;
+  const p = people.find(x => x.id === b.dataset.id); if (!p) return;
+  const act = b.dataset.pact;
+  if (act === 'key') { openPersonSheet('key', p); return; }
+  if (act === 'off' && !b.classList.contains('confirm')) {
+    document.querySelectorAll('#pp-list .confirm').forEach(x => { x.classList.remove('confirm'); x.textContent = 'Turn off'; });
+    b.classList.add('confirm'); b.textContent = 'Tap again to turn off';
+    return;
+  }
+  b.disabled = true;
+  try {
+    await api('setPersonActive', { id: p.id, active: act === 'on' });
+    toast(act === 'on' ? p.name + ' can sign in again' : p.name + '\u2019s key is turned off');
+    await loadPeople();
+  } catch(err) {
+    b.disabled = false;
+    handleErr(err);
+  }
+}
+
+function openPersonSheet(mode, p) {
+  personMode = mode; personTarget = p || null;
+  $('ps-form').classList.remove('hidden'); $('ps-done').classList.add('hidden');
+  $('ps-name-field').classList.toggle('hidden', mode !== 'add');
+  $('ps-title').textContent = mode === 'add' ? 'Add a person' : 'New key for ' + p.name;
+  $('ps-save').textContent = mode === 'add' ? 'Add person' : 'Set new key';
+  $('ps-name').value = ''; $('ps-key').value = ''; $('ps-err').textContent = '';
+  openSheet('sheet-person');
+  setTimeout(() => (mode === 'add' ? $('ps-name') : $('ps-key')).focus(), 60);
+}
+
+async function savePerson() {
+  const err = $('ps-err'), btn = $('ps-save');
+  if (btn.disabled) return;
+  const name = $('ps-name').value.trim(), key = $('ps-key').value.trim();
+  if (personMode === 'add' && !name) { err.textContent = 'Enter the person\u2019s name.'; $('ps-name').focus(); return; }
+  if (keyLength(key) < 10) { err.textContent = 'The key needs at least 10 letters or numbers (spaces and dashes don\u2019t count).'; $('ps-key').focus(); return; }
+  const label = btn.textContent;
+  btn.disabled = true; btn.innerHTML = '<span class="spinner"></span>Saving…';
+  try {
+    let who;
+    if (personMode === 'add') { const r = await api('addPerson', { name, key }); who = r.person.name; }
+    else { await api('setPersonKey', { id: personTarget.id, key }); who = personTarget.name; }
+    const first = who.split(' ')[0];
+    $('ps-done-text').textContent = personMode === 'add' ? 'Key ready for ' + who : 'New key set for ' + who;
+    $('ps-done-sub').innerHTML = (personMode === 'add' ? '' : 'Their old key stopped working. ') + 'Send ' + esc(first) +
+      ' this link. It opens the app and signs them in, so they don\u2019t have to type anything. <b>This is the only time the key is shown.</b>';
+    $('ps-link').textContent = viewUrl(key);
+    $('ps-keyline').textContent = 'Key: ' + key;
+    $('ps-form').classList.add('hidden'); $('ps-done').classList.remove('hidden');
+    loadPeople();
+  } catch(e) {
+    handleErr(e, 'ps-err');
+  } finally {
+    btn.disabled = false; btn.textContent = label;
+  }
+}
+
+// ═══ CHANGE MY KEY (everyone but the owner) ═════════════════════════════════
+function openMyKey(replace) {
+  $('mk-key').value = ''; $('mk-err').textContent = '';
+  openSheet('sheet-mykey', replace);
+  setTimeout(() => $('mk-key').focus(), 60);
+}
+async function saveMyKey() {
+  const err = $('mk-err'), btn = $('mk-save');
+  if (btn.disabled) return;
+  const key = $('mk-key').value.trim();
+  if (keyLength(key) < 10) { err.textContent = 'The key needs at least 10 letters or numbers (spaces and dashes don\u2019t count).'; return; }
+  btn.disabled = true; btn.innerHTML = '<span class="spinner"></span>Saving…';
+  try {
+    await api('changeMyKey', { key });
+    store.set(KEY_STORE, key);
+    navBack();
+    toast('Key changed. Use the new one on your other devices.');
+  } catch(e) {
+    handleErr(e, 'mk-err');
+  } finally {
+    btn.disabled = false; btn.textContent = 'Save new key';
+  }
+}
+
 // ═══ ADD / EDIT TRIP ════════════════════════════════════════════════════════
 function openForm(mode, fromMenu) {
   const t = mode === 'edit' ? findTrip(state.tripId) : null;
   if (mode === 'edit' && !t) return;
+  if (mode === 'add' && me() && !state.companies.length) {
+    toast('Add a company first. Trips are logged under one.');
+    openCompanies(true, !!fromMenu);
+    return;
+  }
   state.formMode = mode;
   const companies = state.companies.length ? state.companies : [{ code: t ? t.company : '', name: '' }];
   $('f-company').innerHTML = companies.map(c => '<option value="' + esc(c.code) + '">' + esc(c.code + (c.name && c.name !== c.code ? ' — ' + c.name : '')) + '</option>').join('');

@@ -74,7 +74,7 @@ Google Apps Script web app  ──►  Google Sheet  (Trips · Flights · Costs 
 
 | Tab | One row per | Columns |
 |---|---|---|
-| `Trips` | trip | ID, Job Name, Client, Location, Date Start, Date End, Status, (legacy flight columns), Equipment, Crew, Notes, Image IDs, Receipt IDs, Flight Doc IDs |
+| `Trips` | trip | ID, Job Name, Client, Location, Date Start, Date End, Status, (legacy flight columns), Equipment, Crew, Notes, Image IDs, Receipt IDs, Flight Doc IDs, Owner (blank = the owner; otherwise the person's ID) |
 | `Flights` | flight leg | Trip ID, Direction (Depart/Return), Leg, Airline, Flight No, From, To, Departs, Arrives, Confirmation |
 | `Costs` | cost | Trip ID, Date, Category, Description, Amount, Receipt ID |
 
@@ -106,9 +106,20 @@ After **10 wrong keys within 10 minutes**, the server stops checking keys for 10
 | `revokeApiKey` | Removes the key for `KEY_NAME`. That device is locked out on its next request |
 | `listApiKeys` | Logs whose keys exist (not the keys themselves) |
 
-To add a person with full access: set `KEY_NAME` to their name, run `createApiKey`, and send them the key. In the app, **⋯ → Change access key** switches keys on a device.
+`KEY_NAME` is the owner's name as shown in the app. **⋯ → Sign out on this device** switches keys on a device.
 
 **View links** are made in the app: use **⋯ → Share a view link** for all trips, or the trip's **⋯ → Share this trip**. The same sheet lists active links with **Copy** and **Turn off**. Each link is its own read-only key, stored in Script Properties under a name that starts with `view:`. Links that ended more than 30 days ago are cleared out automatically.
+
+### Other people
+
+The owner (the `MY_KEY` holder) adds people in the app under **⋯ → People**:
+
+- **Add a person:** enter their name, then type a key or tap **Make one up**. The app gives you a sign-in link to text or email them. Opening it signs them in, and the key is shown only that once.
+- **Privacy:** each person sees only their own trips, costs, receipts, photos and view links. The server checks this on every request. Neither they nor the owner can see another person's trips in the app.
+- **Companies:** the first time someone opens the app, they add their own companies under **⋯ → My companies**. Everyone has their own list. A company's code is part of trip IDs, and IDs stay unique across everyone because numbering is shared per code.
+- **Keys:** people can replace their own key with **⋯ → Change my key**. Keys are stored only as salted hashes, so even Script Properties doesn't reveal them. If someone loses their key, **New key** on the People screen sets a new one.
+- **Turn off / Turn on:** stops or restores a person's key right away. It also stops their view links. Their trips and files stay put.
+- **Where their data lives:** uploads go to `People/<Name> (<id>)/` inside the owner's Drive folder. Trips are rows in the owner's Sheet (Owner column), so the owner can see them in the Sheet itself.
 
 ---
 
