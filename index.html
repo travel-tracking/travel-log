@@ -490,6 +490,21 @@ body.desk .row:hover { background:var(--surf2); border-color:var(--line); }
 body.desk .row[aria-current="true"] { border:none; border-bottom:1px solid var(--line); background:var(--acc-soft); box-shadow:inset 4px 0 0 var(--acc); padding:12px 10px; }
 body.desk .next[aria-current="true"] { box-shadow:0 0 0 3px var(--heroacc); }
 
+/* Cost notes, unknown amounts, expense notes (3.0) */
+.check { display:flex; align-items:center; gap:10px; min-height:44px; margin:-4px 0 8px; font-size:16px; }
+.check input { width:22px; height:22px; accent-color:var(--acc); }
+.check .muted { font-size:14px; }
+.amt.unknown { color:var(--muted); font-family:inherit; font-size:13px; }
+.cnote { font-style:italic; }
+.expnotes { margin-top:14px; background:var(--surf); border:1px solid var(--line); border-radius:12px; padding:10px 14px; }
+.expnotes b { display:block; font-size:14px; color:var(--muted); }
+.expnotes p { white-space:pre-line; overflow-wrap:anywhere; margin-top:2px; }
+.ltotal small { display:block; font-weight:400; font-size:13px; color:var(--muted); }
+.report .rp-unk { font-family:'Atkinson Hyperlegible',system-ui,sans-serif; font-weight:700; color:#3F4B57; }
+.report .rp-note { display:block; font-size:12px; color:#3F4B57; font-style:italic; }
+.report .rp-notes { margin-top:16px; border:1px solid #D5DCE3; border-radius:6px; padding:10px 12px; white-space:pre-line; }
+.report .rp-notes b { display:block; font-size:12px; color:#3F4B57; margin-bottom:2px; }
+
 /* Lock */
 .lock { display:flex; flex-direction:column; justify-content:center; min-height:100vh; min-height:100dvh; padding:calc(var(--safe-t) + 24px) 24px calc(var(--safe-b) + 24px); }
 .lock img { border-radius:18px; margin-bottom:18px; }
@@ -597,8 +612,10 @@ body.desk .next[aria-current="true"] { box-shadow:0 0 0 3px var(--heroacc); }
     <div class="field"><label for="ct-cat">Category</label><select id="ct-cat"></select></div>
     <div class="field"><label for="ct-amt">Amount ($)</label><input id="ct-amt" class="mono" type="number" inputmode="decimal" min="0" step="0.01" placeholder="0.00" aria-describedby="ct-err"></div>
   </div>
+  <label class="check"><input type="checkbox" id="ct-unknown"> Amount not known <span class="muted">(left out of totals)</span></label>
   <div class="field"><label for="ct-date">Date</label><input id="ct-date" type="date"></div>
   <div class="field"><label for="ct-desc">Description</label><input id="ct-desc" placeholder="Rental car, 4 days"></div>
+  <div class="field"><label for="ct-cnote">Note for the expense report (optional)</label><input id="ct-cnote" maxlength="500" placeholder="e.g. Paid on the company card, no receipt"></div>
   <p class="muted hidden" id="ct-note" style="font-size:13px;margin:-4px 0 10px"></p>
   <button class="btn" id="ct-save">Save cost</button>
   <button class="btn-danger hidden" id="ct-delete" style="width:100%;margin-top:10px">Delete cost</button>
@@ -731,6 +748,7 @@ body.desk .next[aria-current="true"] { box-shadow:0 0 0 3px var(--heroacc); }
       <div class="field"><label for="f-equip">Equipment (comma-separated)</label><input id="f-equip" placeholder="Drone, thermal camera"></div>
       <div class="field"><label for="f-crew">Crew (comma-separated)</label><input id="f-crew" placeholder="Name (role), Name (role)"></div>
       <div class="field"><label for="f-notes">Notes</label><textarea id="f-notes" placeholder="Authorizations, coordination notes…"></textarea></div>
+      <div class="field"><label for="f-expnotes">Expense notes <span class="muted">(printed on the expense report)</span></label><textarea id="f-expnotes" maxlength="2000" placeholder="e.g. Fuel paid on the company card; no receipts kept."></textarea></div>
       </div>
 
       <div class="fa-save">
@@ -875,7 +893,7 @@ body.desk .next[aria-current="true"] { box-shadow:0 0 0 3px var(--heroacc); }
 // The Apps Script web app this app talks to. The access key is NOT stored here:
 // each device enters it once.
 const API_URL = 'https://script.google.com/macros/s/AKfycbzOaohsvipdGgOU0B8XpW-FUt5QX0zUqFKXbHaHjSJL-UsUkICoORTf6oFSOw2wH2G9Tw/exec';
-const APP_VERSION = '2.9';
+const APP_VERSION = '3.0';
 
 const KEY_STORE   = 'travellog.key';
 const CACHE_STORE = 'travellog.cache';
@@ -1280,6 +1298,7 @@ function bindEvents() {
   $('rp-print').addEventListener('click', () => window.print());
   $('rp-csv').addEventListener('click', downloadCsv);
   $('ct-amt').addEventListener('input', () => { $('ct-err').textContent = ''; });
+  $('ct-unknown').addEventListener('change', e => { $('ct-amt').disabled = e.target.checked; if (e.target.checked) $('ct-amt').value = ''; $('ct-err').textContent = ''; });
   $('photo-input').addEventListener('change', e => { const files = Array.from(e.target.files || []); e.target.value = ''; uploadFiles(files, 'image'); });
   $('flightdoc-input').addEventListener('change', e => { const files = Array.from(e.target.files || []); e.target.value = ''; uploadFiles(files, 'flight'); });
   $('form-docs').addEventListener('click', e => {
@@ -1682,16 +1701,19 @@ function renderTrip() {
   if (costs.length) {
     // A cost with an ID (Code.gs v5.2+) can be tapped to edit or delete it.
     h += costs.slice().sort((a, b) => (a.date || '').localeCompare(b.date || '')).map(c => '<div class="line"><button class="line-main" data-act="edit-cost" data-cost="' + esc(c.id || '') + '"' +
-      (c.id && !isView() ? ' aria-label="Edit ' + esc(c.description || c.category) + ', ' + money(parseFloat(c.amount) || 0) + '"' : ' disabled') + '>' +
+      (c.id && !isView() ? ' aria-label="Edit ' + esc(c.description || c.category) + ', ' + esc(amountText(c)) + '"' : ' disabled') + '>' +
       '<span class="ld">' + esc(fmtShort(c.date) || 'No date') + '</span>' +
-      '<span class="grow">' + esc(c.description || c.category) + '<small>' + esc(c.category) + (c.receiptId ? ', receipt' : '') + '</small></span>' +
-      '<span class="amt">' + money(parseFloat(c.amount) || 0) + '</span></button>' +
+      '<span class="grow">' + esc(c.description || c.category) + '<small>' + esc(c.category) + (c.receiptId ? ', receipt' : '') + '</small>' +
+        (c.note ? '<small class="cnote">' + esc(c.note) + '</small>' : '') + '</span>' +
+      (costAmount(c) === null ? '<span class="amt unknown">Not known</span>' : '<span class="amt">' + money(costAmount(c)) + '</span>') + '</button>' +
       (c.receiptId ? '<button class="clip" data-act="view-file" data-file="' + esc(c.receiptId) + '" data-name="Receipt" aria-label="View receipt">' + ic('clip') + '</button>' : '') +
       '</div>').join('');
-    h += '<div class="ltotal"><span>Total</span><span class="mono">' + money(total) + '</span></div>';
+    const unknownN = costs.filter(c => costAmount(c) === null).length;
+    h += '<div class="ltotal"><span>Total' + (unknownN ? '<small>Not counting ' + unknownN + ' cost' + (unknownN > 1 ? 's' : '') + ' with no amount</small>' : '') + '</span><span class="mono">' + money(total) + '</span></div>';
   } else {
     h += '<p class="muted empty-line">No costs logged yet.</p>';
   }
+  if (t.expenseNotes) h += '<div class="expnotes"><b>Expense notes</b><p>' + esc(t.expenseNotes) + '</p></div>';
   h += '</section></div><div class="tcol">';
 
   h += '<section class="sec" aria-label="Receipts" data-drop="receipt"><div class="sec-head"><h2 class="sh">Receipts' + count(receipts.length) + '</h2><span class="drop-hint">Drop a receipt here</span><button class="add" data-act="add-receipt">+ Add</button></div>';
@@ -1699,7 +1721,7 @@ function renderTrip() {
     const c = costs.find(x => x.receiptId === id);
     return '<button class="line" data-act="view-file" data-file="' + esc(id) + '" data-name="Receipt ' + (i + 1) + '">' +
       ic('receipt') + '<span class="grow">Receipt ' + (i + 1) +
-      (c ? '<small>' + esc(c.description || c.category) + ', ' + money(parseFloat(c.amount) || 0) + '</small>' : '') + '</span>' +
+      (c ? '<small>' + esc(c.description || c.category) + ', ' + esc(amountText(c)) + '</small>' : '') + '</span>' +
       '<span style="color:var(--acct);font-weight:700">View</span></button>';
   }).join('') : '<p class="muted empty-line">No receipts yet.</p>';
   h += '</section>';
@@ -1936,7 +1958,8 @@ function openReport(fromMenu) {
   const costs = state.costs.filter(c => c.tripId === t.id).slice().sort((a, b) => (a.date || '').localeCompare(b.date || ''));
   const total = costs.reduce((s, c) => s + (parseFloat(c.amount) || 0), 0);
   const byCat = {};
-  costs.forEach(c => { byCat[c.category || 'Other'] = (byCat[c.category || 'Other'] || 0) + (parseFloat(c.amount) || 0); });
+  costs.forEach(c => { if (costAmount(c) !== null) byCat[c.category || 'Other'] = (byCat[c.category || 'Other'] || 0) + costAmount(c); });
+  const unknownN = costs.filter(c => costAmount(c) === null).length;
   const u = me(), receipts = t.receiptIds || [];
   let h = '<div class="rp-kicker">' + esc(companyName(t.company)) + ' · ' + esc(idLabel(t.id)) + '</div>' +
     '<h2>' + esc(t.jobName || 'Untitled job') + '</h2>' +
@@ -1944,18 +1967,20 @@ function openReport(fromMenu) {
     '<div class="rp-meta">' + esc(dateRange(t) || 'No dates') + (u && u.name ? ' · ' + esc(u.name) : '') + '</div>';
   if (costs.length) {
     h += '<table><thead><tr><th>Date</th><th>Category</th><th>Description</th><th>Receipt</th><th class="num">Amount</th></tr></thead><tbody>' +
-      costs.map(c => '<tr><td>' + esc(fmtShort(c.date) || '—') + '</td><td>' + esc(c.category || '') + '</td><td>' + esc(c.description || '') + '</td>' +
-        '<td>' + (c.receiptId ? 'Yes' : '—') + '</td><td class="num">' + money(parseFloat(c.amount) || 0) + '</td></tr>').join('') +
-      '</tbody><tfoot><tr><td colspan="4">Total</td><td class="num">' + money(total) + '</td></tr></tfoot></table>';
+      costs.map(c => '<tr><td>' + esc(fmtShort(c.date) || '—') + '</td><td>' + esc(c.category || '') + '</td><td>' + esc(c.description || '') +
+        (c.note ? '<span class="rp-note">' + esc(c.note) + '</span>' : '') + '</td>' +
+        '<td>' + (c.receiptId ? 'Yes' : 'No') + '</td><td class="num">' + (costAmount(c) === null ? '<span class="rp-unk">Not known</span>' : money(costAmount(c))) + '</td></tr>').join('') +
+      '</tbody><tfoot><tr><td colspan="4">Total' + (unknownN ? ' (not counting ' + unknownN + ' cost' + (unknownN > 1 ? 's' : '') + ' with no amount)' : '') + '</td><td class="num">' + money(total) + '</td></tr></tfoot></table>';
     h += '<p class="rp-sub">' + Object.keys(byCat).sort().map(k => esc(k) + ' ' + money(byCat[k])).join(' · ') + '</p>';
   } else {
     h += '<p class="rp-sub">No costs logged for this trip.</p>';
   }
+  if (t.expenseNotes) h += '<div class="rp-notes"><b>Notes</b>' + esc(t.expenseNotes) + '</div>';
   if (receipts.length) {
     h += '<h3>Receipts (' + receipts.length + ')</h3>' + receipts.map((id, i) => {
       const c = costs.find(x => x.receiptId === id);
       return '<figure class="rp-receipt" data-rp-file="' + esc(id) + '"><p>Loading receipt ' + (i + 1) + '…</p>' +
-        '<p>Receipt ' + (i + 1) + (c ? ' · ' + esc(c.description || c.category) + ' · ' + money(parseFloat(c.amount) || 0) : '') + '</p></figure>';
+        '<p>Receipt ' + (i + 1) + (c ? ', ' + esc(c.description || c.category) + ', ' + esc(amountText(c)) : '') + '</p></figure>';
     }).join('');
   }
   h += '<p class="rp-sub" style="margin-top:20px">Made with Travel Log on ' + esc(new Date().toLocaleDateString('en-US', { month:'short', day:'numeric', year:'numeric' })) + '.</p>';
@@ -1982,9 +2007,11 @@ function downloadFile(name, type, text) {
 }
 function downloadCsv() {
   const t = findTrip(reportTripId); if (!t) return;
-  const rows = [['Trip ID','Job','Company','Date','Category','Description','Amount','Receipt']];
+  const rows = [['Trip ID','Job','Company','Date','Category','Description','Amount','Receipt','Note']];
   state.costs.filter(c => c.tripId === t.id).sort((a, b) => (a.date || '').localeCompare(b.date || '')).forEach(c =>
-    rows.push([idLabel(t.id), t.jobName || '', companyName(t.company), c.date || '', c.category || '', c.description || '', (parseFloat(c.amount) || 0).toFixed(2), c.receiptId ? 'Yes' : 'No']));
+    rows.push([idLabel(t.id), t.jobName || '', companyName(t.company), c.date || '', c.category || '', c.description || '',
+               costAmount(c) === null ? 'Not known' : costAmount(c).toFixed(2), c.receiptId ? 'Yes' : 'No', c.note || '']));
+  if (t.expenseNotes) { rows.push([]); rows.push(['Expense notes', t.expenseNotes]); }
   downloadFile((isTmp(t.id) ? 'trip' : t.id) + '-expenses.csv', 'text/csv', '\ufeff' + rows.map(r => r.map(csvCell).join(',')).join('\r\n'));
   toast('Spreadsheet downloaded');
 }
@@ -2127,7 +2154,10 @@ function openCostSheet(costId) {
   const c = typeof costId === 'string' ? state.costs.find(x => x.id === costId) : null;
   editingCost = c || null;
   $('ct-title').textContent = c ? 'Edit cost' : 'Add cost';
-  $('ct-amt').value = c ? String(c.amount) : ''; $('ct-desc').value = c ? (c.description || '') : '';
+  const unknown = !!c && costAmount(c) === null;
+  $('ct-unknown').checked = unknown; $('ct-amt').disabled = unknown;
+  $('ct-amt').value = c && !unknown ? String(c.amount) : ''; $('ct-desc').value = c ? (c.description || '') : '';
+  $('ct-cnote').value = c ? (c.note || '') : '';
   $('ct-date').value = c ? (c.date || '') : today(); $('ct-cat').value = c ? (c.category || 'Other') : 'Airfare';
   if (c && COST_CATS.indexOf(c.category) === -1) $('ct-cat').value = 'Other';
   $('ct-save').textContent = c ? 'Save changes' : 'Save cost';
@@ -2141,20 +2171,23 @@ function openCostSheet(costId) {
 }
 
 async function saveCostSheet() {
-  const amt = parseFloat($('ct-amt').value);
-  if (!(amt > 0)) { $('ct-err').textContent = 'Enter an amount above zero.'; return; }
-  const fields = { date: $('ct-date').value, category: $('ct-cat').value, description: $('ct-desc').value.trim(), amount: amt };
+  const unknown = $('ct-unknown').checked, amt = parseFloat($('ct-amt').value);
+  if (!unknown && !(amt > 0)) { $('ct-err').textContent = 'Enter an amount above zero, or tick \u201cAmount not known\u201d.'; return; }
+  const note = $('ct-cnote').value.trim();
+  // The server stores a blank amount as "not known"; this device keeps null.
+  const fields = { date: $('ct-date').value, category: $('ct-cat').value, description: $('ct-desc').value.trim(), amount: unknown ? null : amt, note };
+  const sendFields = Object.assign({}, fields, { amount: unknown ? '' : amt });
   const btn = $('ct-save'), label = btn.textContent, editing = editingCost;
   btn.disabled = true; btn.innerHTML = '<span class="spinner"></span>Saving…';
   try {
     if (editing) {
-      const res = await send('updateCost', { cost: Object.assign({ id: editing.id }, fields) }, { label: 'Edit cost' });
+      const res = await send('updateCost', { cost: Object.assign({ id: editing.id }, sendFields) }, { label: 'Edit cost' });
       Object.assign(editing, fields);
       saveCache(); navBack(); rerender();
       toast(res.queued ? QUEUED_MSG : 'Cost updated');
     } else {
       const cost = Object.assign({ id: tmpId('tmpc-'), tripId: state.tripId, receiptId: '' }, fields);
-      const res = await send('saveCost', { cost }, { tmp: cost.id, label: 'New cost' });
+      const res = await send('saveCost', { cost: Object.assign({}, cost, { amount: sendFields.amount }) }, { tmp: cost.id, label: 'New cost' });
       if (!res.queued && res.id) cost.id = res.id;
       state.costs.push(cost);
       saveCache(); navBack(); rerender();
@@ -2720,6 +2753,7 @@ function openForm(mode, fromMenu) {
   $('f-equip').value    = t ? (t.equipment || []).join(', ') : '';
   $('f-crew').value     = t ? (t.crew || []).join(', ') : '';
   $('f-notes').value    = t ? (t.notes || '') : '';
+  $('f-expnotes').value = t ? (t.expenseNotes || '') : '';
   setFlightForm(t);
   renderFormDocs(t);
   formDirty = false; escArmed = 0;
@@ -2774,6 +2808,7 @@ async function saveTripForm() {
     equipment:  split($('f-equip').value),
     crew:       split($('f-crew').value),
     notes:      $('f-notes').value.trim(),
+    expenseNotes: $('f-expnotes').value.trim(),
     imageIds:   existing ? (existing.imageIds || [])   : [],
     receiptIds: existing ? (existing.receiptIds || []) : [],
     flightDocIds: existing ? (existing.flightDocIds || []) : []
@@ -2976,6 +3011,9 @@ function findTrip(id) { return state.trips.find(t => t.id === id); }
 function tripTotal(id) { return state.costs.filter(c => c.tripId === id).reduce((s, c) => s + (parseFloat(c.amount) || 0), 0); }
 function statusPill(s) { s = s || 'Draft'; return '<span class="pill st-' + esc(s.toLowerCase().replace(/\s+/g, '-')) + '">' + esc(s.charAt(0).toUpperCase() + s.slice(1).toLowerCase()) + '</span>'; }
 function esc(s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;'); }
+// A cost's amount, or null when it was saved as "not known".
+function costAmount(c) { return c.amount === null || c.amount === undefined || c.amount === '' ? null : (parseFloat(c.amount) || 0); }
+function amountText(c) { const a = costAmount(c); return a === null ? 'Amount not known' : money(a); }
 function money(n) { return n.toLocaleString('en-US', { style:'currency', currency:'USD' }); }
 function moneyShort(n) { return n >= 10000 ? '$' + (n / 1000).toFixed(1) + 'k' : '$' + Math.round(n).toLocaleString('en-US'); }
 function pad2(n) { return String(n).padStart(2, '0'); }
