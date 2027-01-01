@@ -23,7 +23,10 @@ A phone-first web app for logging work trips: dates, flights (including connecti
 
 **Costs, receipts and photos**
 - **Snap a receipt** with the phone camera, or choose a photo or PDF. You can log its cost in the same step.
-- Costs by category, with a running total per trip. Costs that have a receipt show a paperclip.
+- Costs by category, with a running total per trip. Costs that have a receipt show a paperclip. Tap a cost to edit or delete it.
+- Remove a wrong receipt, photo or flight document from a trip from its viewer. The file stays in Drive.
+- **Expense report** per trip (trip ⋯ menu): costs, totals by category and the receipt pictures on a clean page. Print it, save it as a PDF, or download a CSV spreadsheet.
+- **Add flights to my calendar** (trip ⋯ menu): downloads a calendar file with the trip dates and each flight at the airport's local time.
 - Site photos on each trip.
 - Photos are shrunk before upload, so they go through faster on a weak signal.
 - **Flight documents:** attach e-tickets, itineraries or booking screenshots to a trip's Flights section, kept separate from receipts. You can view them from the trip, or from the edit screen while you type the flights in.
@@ -49,7 +52,7 @@ A phone-first web app for logging work trips: dates, flights (including connecti
 - High-contrast colors. Body text is at least 15:1 and every text color at least 5.8:1, meeting the WCAG AAA standard in most places.
 - Atkinson Hyperlegible, a typeface designed for readability, with a slashed zero so `0` and `O` can't be confused in confirmation codes.
 - Large tap targets (48 px+) and 16 px minimum body text.
-- **Works with no signal:** the app opens offline and shows your last saved copy, then syncs when you're back online.
+- **Works with no signal:** the app opens offline with your last saved copy. New trips, costs, receipts, photos, edits and deletes made offline are kept on the device and sent in order when the connection returns. A banner shows how many changes are waiting.
 - The phone's back button or swipe closes the top screen instead of leaving the app.
 
 ---
@@ -76,7 +79,7 @@ Google Apps Script web app  ──►  Google Sheet  (Trips · Flights · Costs 
 |---|---|---|
 | `Trips` | trip | ID, Job Name, Client, Location, Date Start, Date End, Status, (legacy flight columns), Equipment, Crew, Notes, Image IDs, Receipt IDs, Flight Doc IDs, Owner (blank = the owner; otherwise the person's ID) |
 | `Flights` | flight leg | Trip ID, Direction (Depart/Return), Leg, Airline, Flight No, From, To, Departs, Arrives, Confirmation |
-| `Costs` | cost | Trip ID, Date, Category, Description, Amount, Receipt ID |
+| `Costs` | cost | Trip ID, Date, Category, Description, Amount, Receipt ID, Cost ID (filled in automatically) |
 
 You can edit the sheet by hand at any time. The app picks up changes on its next sync. Don't reorder or rename columns, because the script reads them by position.
 

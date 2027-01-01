@@ -175,8 +175,9 @@ svg.ic { width:22px; height:22px; stroke:currentColor; fill:none; stroke-width:2
 .actionbar .primary { background:var(--acc); color:var(--onacc); border-color:var(--acc); font-size:17px; }
 
 /* ═══ SHEETS ═══ */
-.backdrop { position:fixed; inset:0; background:var(--scrim); z-index:70; opacity:0; pointer-events:none; transition:opacity .2s; }
+.backdrop { position:fixed; inset:0; background:var(--scrim); z-index:55; opacity:0; pointer-events:none; transition:opacity .2s; }
 .backdrop.open { opacity:1; pointer-events:auto; }
+.backdrop.over { z-index:70; }   /* a sheet opened on top of a full screen (People → Add a person) */
 .sheet { position:fixed; left:50%; bottom:0; width:100%; max-width:var(--w); transform:translate(-50%,105%); transition:transform .25s ease; background:var(--surf); border-radius:22px 22px 0 0; z-index:75; max-height:92vh; max-height:92dvh; overflow-y:auto; padding:10px 18px calc(18px + var(--safe-b)); visibility:hidden; }
 .sheet.open { transform:translate(-50%,0); visibility:visible; }
 .grab { width:40px; height:5px; border-radius:3px; background:var(--line); margin:0 auto 12px; }
@@ -386,6 +387,40 @@ body:not(.multi) .multi-only, body:not(.admin) .admin-only, body.admin .member-o
 .howto p { font-size:14px; color:var(--muted); line-height:1.55; margin-top:6px; }
 .link-btn { color:var(--acct); font-weight:700; min-height:40px; }
 
+/* Cost lines you can tap to edit */
+.line-main { display:flex; align-items:center; gap:10px; flex:1; min-width:0; text-align:left; padding:0; min-height:44px; }
+.line-main:disabled { cursor:default; }
+.line .clip { margin-left:2px; }
+.viewer-foot { text-align:center; padding:0 16px 24px; }
+.viewer-foot .btn-ghost.confirm { background:var(--bad-b); color:var(--bad-t); border-color:var(--bad-t); }
+.tid.tmp, .next-id.tmp { font-style:italic; }
+
+/* Expense report: always black on white so it prints cleanly */
+.report { background:#FFFFFF; color:#111A24; margin:16px; border-radius:12px; padding:24px 22px; font-size:14px; line-height:1.45; }
+.report h2 { font-size:24px; line-height:1.15; margin:2px 0 4px; }
+.report .rp-meta { color:#3F4B57; }
+.report .rp-kicker { font-size:13px; font-weight:700; color:#1A4FB5; }
+.report table { width:100%; border-collapse:collapse; margin-top:18px; }
+.report th { text-align:left; font-size:12px; font-weight:700; color:#3F4B57; border-bottom:2px solid #111A24; padding:6px 6px 6px 0; }
+.report td { border-bottom:1px solid #D5DCE3; padding:7px 6px 7px 0; vertical-align:top; }
+.report .num { text-align:right; font-family:var(--mono); font-weight:700; white-space:nowrap; padding-right:0; }
+.report tfoot td { border-bottom:none; border-top:2px solid #111A24; font-weight:700; }
+.report .rp-sub { margin-top:10px; color:#3F4B57; font-size:13px; }
+.report h3 { font-size:16px; margin:26px 0 8px; }
+.report .rp-receipt { margin:0 0 18px; break-inside:avoid; page-break-inside:avoid; }
+.report .rp-receipt img { max-width:100%; max-height:720px; border:1px solid #D5DCE3; border-radius:6px; display:block; }
+.report .rp-receipt p { font-size:13px; color:#3F4B57; margin:4px 0 0; }
+.rp-btn { height:42px; font-size:15px; padding:0 12px; }
+@media print {
+  @page { margin:14mm; }
+  html, body { background:#FFFFFF !important; height:auto !important; overflow:visible !important; }
+  body > *:not(#screen-report) { display:none !important; }
+  #screen-report { position:static !important; display:block !important; overflow:visible !important; background:#FFFFFF !important; }
+  #screen-report .report-bar { display:none !important; }
+  .report-inner { max-width:none !important; padding:0 !important; }
+  .report { margin:0; padding:0; border-radius:0; }
+}
+
 /* Lock */
 .lock { display:flex; flex-direction:column; justify-content:center; min-height:100vh; min-height:100dvh; padding:calc(var(--safe-t) + 24px) 24px calc(var(--safe-b) + 24px); }
 .lock img { border-radius:18px; margin-bottom:18px; }
@@ -495,7 +530,9 @@ body:not(.multi) .multi-only, body:not(.admin) .admin-only, body.admin .member-o
   </div>
   <div class="field"><label for="ct-date">Date</label><input id="ct-date" type="date"></div>
   <div class="field"><label for="ct-desc">Description</label><input id="ct-desc" placeholder="Rental car, 4 days"></div>
+  <p class="muted hidden" id="ct-note" style="font-size:13px;margin:-4px 0 10px"></p>
   <button class="btn" id="ct-save">Save cost</button>
+  <button class="btn-danger hidden" id="ct-delete" style="width:100%;margin-top:10px">Delete cost</button>
   <div class="err" id="ct-err" aria-live="polite"></div>
 </div>
 
@@ -506,6 +543,8 @@ body:not(.multi) .multi-only, body:not(.admin) .admin-only, body.admin .member-o
     <button class="menu-item" id="tm-edit"><span data-ic="edit"></span>Edit trip</button>
     <button class="menu-item" id="tm-share"><span data-ic="share"></span>Share this trip (view link)</button>
     <button class="menu-item" id="tm-photos"><span data-ic="photo"></span>Add photos</button>
+    <button class="menu-item" id="tm-report"><span data-ic="receipt"></span>Expense report</button>
+    <button class="menu-item" id="tm-calendar"><span data-ic="calendar"></span>Add flights to my calendar</button>
     <button class="menu-item danger" id="tm-delete"><span data-ic="trash"></span>Delete trip</button>
   </div>
   <div id="tm-confirm" class="hidden">
@@ -737,6 +776,23 @@ body:not(.multi) .multi-only, body:not(.admin) .admin-only, body.admin .member-o
       <h1 id="viewer-title" style="flex:1;font-size:17px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"></h1>
     </header>
     <div class="viewer-body" id="viewer-body"></div>
+    <div class="viewer-foot owner-only hidden" id="viewer-foot">
+      <button class="btn-ghost" id="viewer-remove">Remove from this trip</button>
+      <p class="muted" style="font-size:13px;margin-top:8px">The file stays in your Drive folder.</p>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ SCREEN: expense report (prints as a clean page) ════════════════════ -->
+<div class="screen" id="screen-report" role="dialog" aria-modal="true" aria-labelledby="rp-bar-title">
+  <div class="screen-inner report-inner">
+    <header class="topbar solid report-bar">
+      <button class="icon-btn" id="rp-back" aria-label="Back" data-ic="back"></button>
+      <h1 id="rp-bar-title" style="flex:1;font-size:19px">Expense report</h1>
+      <button class="btn-ghost rp-btn" id="rp-csv" aria-label="Download as a spreadsheet (CSV)">CSV</button>
+      <button class="save-pill" id="rp-print">Print / PDF</button>
+    </header>
+    <div class="report" id="report"></div>
   </div>
 </div>
 
@@ -750,7 +806,7 @@ body:not(.multi) .multi-only, body:not(.admin) .admin-only, body.admin .member-o
 // The Apps Script web app this app talks to. The access key is NOT stored here:
 // each device enters it once.
 const API_URL = 'https://script.google.com/macros/s/AKfycbzOaohsvipdGgOU0B8XpW-FUt5QX0zUqFKXbHaHjSJL-UsUkICoORTf6oFSOw2wH2G9Tw/exec';
-const APP_VERSION = '2.7';
+const APP_VERSION = '2.8';
 
 const KEY_STORE   = 'travellog.key';
 const CACHE_STORE = 'travellog.cache';
@@ -787,6 +843,7 @@ const ICONS = {
   share:  '<path d="M4 12v7a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7"/><path d="M16 6l-4-4l-4 4M12 2v14"/>',
   building:'<path d="M3 21h18M5 21V7l8-4v18M19 21V11l-6-4"/><path d="M9 9v.01M9 12v.01M9 15v.01M9 18v.01"/>',
   people: '<circle cx="9" cy="7" r="4"/><path d="M3 21v-2a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v2M16 3.13a4 4 0 0 1 0 7.75M21 21v-2a4 4 0 0 0-3-3.85"/>',
+  calendar:'<path d="M4 7a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z"/><path d="M16 3v4M8 3v4M4 11h16"/>',
   clip:   '<path d="M15 7l-6.5 6.5a1.5 1.5 0 0 0 3 3L18 10a3 3 0 0 0-6-6l-6.5 6.5a4.5 4.5 0 0 0 9 9L21 13"/>'
 };
 function ic(name) { return '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">' + (ICONS[name] || '') + '</svg>'; }
@@ -924,6 +981,14 @@ function pump() {
 const fileCache = new Map();
 function getFileURL(id, thumb) {
   const k = id + (thumb ? '|t' : '');
+  if (!fileCache.has(k) && isTmp(id)) {
+    const p = idbGet(id).then(f => {
+      if (!f) throw new ApiError('This file is waiting to upload from another session.', 'server');
+      return { url: URL.createObjectURL(b64ToBlob(f.data, f.mimeType)), mime: f.mimeType || '', name: (f.name || 'file') + ' (not synced yet)' };
+    });
+    p.catch(() => fileCache.delete(k));
+    fileCache.set(k, p);
+  }
   if (!fileCache.has(k)) {
     const p = queued(() => api('getFile', { id, thumb }))
       .then(r => ({ url: URL.createObjectURL(b64ToBlob(r.data, r.mimeType)), mime: r.mimeType || '', name: r.name || 'file' }));
@@ -960,6 +1025,7 @@ function updateLock() { document.body.classList.toggle('locked', !!document.quer
 function openSheet(id, replace) {
   const close = () => closeSheetNow(id);
   if (replace) navReplace(close);
+  $('backdrop').classList.toggle('over', !!document.querySelector('.screen.open'));
   $(id).classList.add('open'); $('backdrop').classList.add('open'); updateLock();
   if (!replace) navPush(close);
 }
@@ -1024,6 +1090,7 @@ function init() {
   const cached = loadCache();
   if (cached) applyData(cached, true);
   showList();
+  updatePendingUI();
   openSharedTrip();
   if (notice) toast(notice);
   refresh().then(ok => { if (ok) { openSharedTrip(); maybeWelcome(); } });
@@ -1120,6 +1187,7 @@ function bindEvents() {
     else if (act === 'add-flightdoc') $('flightdoc-input').click();
     else if (act === 'view-file') openViewer(el.dataset.file, el.dataset.name);
     else if (act === 'edit') openForm('edit');
+    else if (act === 'edit-cost') { if (!isView() && el.dataset.cost) openCostSheet(el.dataset.cost); }
     else if (act === 'share') openShareSheet();
     else if (act === 'new-trip') openForm('add');
   });
@@ -1135,6 +1203,13 @@ function bindEvents() {
   $('rc-save').addEventListener('click', saveReceipt);
   $('rc-amt').addEventListener('input', () => { $('rc-err').textContent = ''; updateReceiptButton(); });
   $('ct-save').addEventListener('click', saveCostSheet);
+  $('ct-delete').addEventListener('click', deleteCostSheet);
+  $('viewer-remove').addEventListener('click', removeViewedFile);
+  $('tm-report').addEventListener('click', () => openReport(true));
+  $('tm-calendar').addEventListener('click', () => { navBack(); downloadCalendar(); });
+  $('rp-back').addEventListener('click', navBack);
+  $('rp-print').addEventListener('click', () => window.print());
+  $('rp-csv').addEventListener('click', downloadCsv);
   $('ct-amt').addEventListener('input', () => { $('ct-err').textContent = ''; });
   $('photo-input').addEventListener('change', e => { const files = Array.from(e.target.files || []); e.target.value = ''; uploadFiles(files, 'image'); });
   $('flightdoc-input').addEventListener('change', e => { const files = Array.from(e.target.files || []); e.target.value = ''; uploadFiles(files, 'flight'); });
@@ -1178,10 +1253,11 @@ function bindEvents() {
   // Catch up when the app comes back to the foreground or the signal returns.
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState !== 'visible') return;
-    if (canSync() && Date.now() - state.lastSync > 5 * 60 * 1000) refresh();
+    if (canSync() && (pending.ops.length || Date.now() - state.lastSync > 5 * 60 * 1000)) refresh();
     else if (!$('view-list').classList.contains('hidden')) renderList();   // "in 3 days" stays current
   });
   window.addEventListener('online', () => { if (canSync()) refresh(); });
+  setInterval(() => { if (pending.ops.length && canSync() && navigator.onLine !== false) refresh(); }, 60000);
 }
 
 // ── Keyboard ─────────────────────────────────────────────────────────────────
@@ -1287,7 +1363,7 @@ function showLock(msg) {
 
 function signOut(msg) {
   navTo(0);
-  store.del(KEY_STORE); store.del(CACHE_STORE);
+  store.del(KEY_STORE); store.del(CACHE_STORE); clearQueue();
   state.trips = []; state.costs = []; state.companies = []; state.lastSync = 0; state.tripId = null; coWelcome = false;
   state.access = { role: 'full' }; applyAccess();
   fileCache.clear();
@@ -1322,15 +1398,20 @@ async function refresh() {
   if (refreshing) return false;
   refreshing = true;
   try {
+    // Send changes made offline first, so the server copy that comes back has them.
+    if (pending.ops.length && !(await flushQueue())) throw new ApiError('Still offline.', 'network');
     const data = await api('bootstrap');
     applyData(data); saveCache();
+    // A trip made offline and open right now keeps showing under its real ID.
+    for (let n = 0; state.tripId && syncedIds[state.tripId] && n < 10; n++) state.tripId = syncedIds[state.tripId];
     $('banner').classList.add('hidden');
     rerender();
+    updatePendingUI();
     return true;
   } catch(e) {
     if (e.kind === 'auth') { signOut(authMessage(e)); return false; }
     if (state.lastSync) {
-      $('banner-text').textContent = 'Offline — showing your saved copy from ' + fmtAgo(state.lastSync) + '.';
+      $('banner-text').textContent = 'Offline — showing your saved copy from ' + fmtAgo(state.lastSync) + '.' + pendingText();
       $('banner').classList.remove('hidden');
     } else {
       $('next-wrap').innerHTML = '';
@@ -1449,7 +1530,7 @@ function nextCardHTML(t) {
   }
   const conf = legs.length ? legs[0].confirmation : '';
   return '<button class="next" data-trip="' + esc(t.id) + '"' + (t.id === state.tripId ? ' aria-current="true"' : '') + ' aria-label="' + esc(label + ': ' + (t.jobName || t.id) + '. Open trip') + '">' +
-    '<div class="next-top"><span class="next-label">' + esc(label.toUpperCase()) + '</span><span class="next-id">' + esc(t.id) + '</span></div>' +
+    '<div class="next-top"><span class="next-label">' + esc(label.toUpperCase()) + '</span><span class="next-id' + (isTmp(t.id) ? ' tmp' : '') + '">' + esc(idLabel(t.id)) + '</span></div>' +
     '<span class="next-title">' + esc(t.jobName || 'Untitled job') + '</span>' +
     '<div class="next-sub">' + esc([t.client, t.location, dateRange(t)].filter(Boolean).join(' · ')) + '</div>' +
     route +
@@ -1471,7 +1552,7 @@ function rowHTML(t) {
   return '<button class="row" data-trip="' + esc(t.id) + '"' + (t.id === state.tripId ? ' aria-current="true"' : '') + '>' +
     '<span class="datebox">' + (d ? '<small>' + d.toLocaleDateString('en-US', { month:'short' }).toUpperCase() + '</small><b>' + d.getDate() + '</b>' : '<small>NO</small><small>DATE</small>') + '</span>' +
     '<span class="row-main">' +
-      '<span class="row-top"><span class="tid" style="color:' + companyColor(t.company) + '">' + esc(t.id) + '</span>' + statusPill(t.status) +
+      '<span class="row-top"><span class="tid' + (isTmp(t.id) ? ' tmp' : '') + '" style="color:' + companyColor(t.company) + '">' + esc(idLabel(t.id)) + '</span>' + statusPill(t.status) +
         (total > 0 ? '<span class="amt" style="font-size:12px">' + money(total) + '</span>' : '') + '</span>' +
       '<span class="row-name">' + esc(t.jobName || 'Untitled job') + '</span>' +
       '<span class="row-sub">' + (sub || esc(t.client || '—')) + '</span>' +
@@ -1501,7 +1582,7 @@ function openTrip(id) {
 function renderTrip() {
   const t = findTrip(state.tripId); if (!t) return;
   $('trip-top').innerHTML = '<span class="tid" style="font-size:13px;color:' + companyColor(t.company) + '">' +
-    esc(companyName(t.company).toUpperCase()) + ' · ' + esc(t.id) + '</span>';
+    esc(companyName(t.company).toUpperCase()) + ' · ' + esc(idLabel(t.id)) + '</span>';
 
   const costs = state.costs.filter(c => c.tripId === t.id);
   const total = costs.reduce((s, c) => s + (parseFloat(c.amount) || 0), 0);
@@ -1530,10 +1611,14 @@ function renderTrip() {
 
   h += '<section class="card" aria-label="Costs"><div class="card-head"><h2 class="cap">Costs' + (costs.length ? ' · ' + costs.length : '') + '</h2><button data-act="add-cost">+ Add</button></div>';
   if (costs.length) {
-    h += costs.map(c => '<div class="line"><div class="grow">' + esc(c.description || c.category) +
-      '<small>' + esc(fmtShort(c.date) || 'No date') + ' · ' + esc(c.category) + '</small></div>' +
+    // A cost with an ID (Code.gs v5.2+) can be tapped to edit or delete it.
+    h += costs.map(c => '<div class="line"><button class="line-main" data-act="edit-cost" data-cost="' + esc(c.id || '') + '"' +
+      (c.id && !isView() ? ' aria-label="Edit ' + esc(c.description || c.category) + ', ' + money(parseFloat(c.amount) || 0) + '"' : ' disabled') + '>' +
+      '<span class="grow">' + esc(c.description || c.category) +
+      '<small>' + esc(fmtShort(c.date) || 'No date') + ' · ' + esc(c.category) + '</small></span>' +
+      '<span class="amt">' + money(parseFloat(c.amount) || 0) + '</span></button>' +
       (c.receiptId ? '<button class="clip" data-act="view-file" data-file="' + esc(c.receiptId) + '" data-name="Receipt" aria-label="View receipt">' + ic('clip') + '</button>' : '') +
-      '<span class="amt">' + money(parseFloat(c.amount) || 0) + '</span></div>').join('');
+      '</div>').join('');
     h += '<div class="total"><span>Total</span><span class="mono">' + money(total) + '</span></div>';
   } else {
     h += '<p class="muted" style="padding:4px 0 6px">No costs logged yet.</p>';
@@ -1629,9 +1714,261 @@ function tagList(arr) {
                            : '<p class="muted" style="padding:4px 0 2px">None listed.</p>';
 }
 
+// ═══ OFFLINE CHANGES ════════════════════════════════════════════════════════
+// With no signal, saving a trip, cost, receipt or photo (and editing or deleting
+// one) is kept on this device and sent, in order, when the connection returns.
+// Things made offline get a temporary ID ("TMP-…", "tmpc-…", "tmpf-…"); when
+// each one reaches the server, later changes that mention it use the real ID.
+// Uploaded files wait in IndexedDB (too big for localStorage).
+const QUEUE_STORE = 'travellog.queue';
+const QUEUED_MSG = 'Saved on this device. It\u2019ll sync when you\u2019re back online.';
+let pending = loadQueue(), flushing = false, tmpCounter = 0, syncedIds = {};   // syncedIds: temporary → real, kept after the queue empties
+function loadQueue() {
+  try { const q = JSON.parse(store.get(QUEUE_STORE) || 'null'); if (q && Array.isArray(q.ops)) return { ops: q.ops, map: q.map || {} }; } catch(e) {}
+  return { ops: [], map: {} };
+}
+function saveQueue() { if (pending.ops.length) store.set(QUEUE_STORE, JSON.stringify(pending)); else { pending.map = {}; store.del(QUEUE_STORE); } }
+function clearQueue() { pending.ops.forEach(op => { if (op.fileKey) idbDel(op.fileKey); }); pending = { ops: [], map: {} }; store.del(QUEUE_STORE); updatePendingUI(); }
+function tmpId(prefix) { return prefix + Date.now().toString(36) + (++tmpCounter).toString(36); }
+function isTmp(id) { return /^(TMP-|tmpc-|tmpf-)/.test(String(id || '')); }
+function idLabel(id) { return /^TMP-/.test(String(id || '')) ? 'Not synced yet' : String(id || ''); }
+function pendingText() { const n = pending.ops.length; return n ? ' ' + n + ' change' + (n > 1 ? 's' : '') + ' waiting to sync.' : ''; }
+function updatePendingUI() {
+  if (!pending.ops.length) { if (/waiting to sync/.test($('banner-text').textContent)) $('banner').classList.add('hidden'); return; }
+  if (!$('banner').classList.contains('hidden') && /Offline/.test($('banner-text').textContent)) {
+    $('banner-text').textContent = $('banner-text').textContent.replace(/ \d+ changes? waiting to sync\./, '') + pendingText();
+  } else {
+    $('banner-text').textContent = pendingText().trim() + ' They\u2019re saved on this device.';
+  }
+  $('banner').classList.remove('hidden');
+}
+
+// Sends now, or keeps it for later when there's no connection (or when earlier
+// offline changes are still waiting, so everything reaches the server in order).
+// Returns the server's answer, or { queued: true }.
+async function send(action, payload, o) {
+  o = o || {};
+  if (!pending.ops.length) {
+    try { return await api(action, payload, null, o.timeout); }
+    catch(e) { if (e.kind !== 'network') throw e; }
+  }
+  const op = { id: tmpId('op-'), action, label: o.label || action, tmp: o.tmp || '', tmpFile: o.tmpFile || '', tmpCost: o.tmpCost || '' };
+  const copy = JSON.parse(JSON.stringify(payload));
+  if (action === 'upload') {
+    await idbPut(o.tmpFile, { data: copy.data, name: copy.name, mimeType: copy.mimeType });
+    op.fileKey = o.tmpFile; delete copy.data;
+  }
+  op.payload = copy;
+  pending.ops.push(op); saveQueue(); updatePendingUI();
+  if (navigator.onLine !== false) setTimeout(() => { if (canSync()) refresh(); }, 3000);
+  return { queued: true };
+}
+
+// Replaces temporary IDs with real ones; drops any that never made it.
+function remapIds(v) {
+  const real = x => { let n = 0; while (pending.map[x] && n++ < 10) x = pending.map[x]; return x; };
+  if (typeof v === 'string') return real(v);
+  if (Array.isArray(v)) return v.map(remapIds).filter(x => !(typeof x === 'string' && /^tmpf-/.test(x)));
+  if (v && typeof v === 'object') { const o = {}; Object.keys(v).forEach(k => { o[k] = remapIds(v[k]); }); return o; }
+  return v;
+}
+
+// true when nothing is left waiting. Stops at the first network failure;
+// a change the server refuses is dropped (and reported) so it can't block the rest.
+async function flushQueue() {
+  if (flushing) return false;
+  if (!pending.ops.length) return true;
+  flushing = true;
+  const refused = [];
+  try {
+    while (pending.ops.length) {
+      const op = pending.ops[0];
+      const payload = remapIds(op.payload);
+      let res = null, drop = false;
+      if (op.fileKey) {
+        const f = await idbGet(op.fileKey);
+        if (f) { payload.data = f.data; payload.name = f.name; payload.mimeType = f.mimeType; }
+        else { refused.push(op.label + ': the file was lost on this device'); drop = true; }
+      }
+      if (!drop) {
+        try { res = await api(op.action, payload, null, op.action === 'upload' ? 120000 : 45000); }
+        catch(e) {
+          if (e.kind === 'network') return false;
+          if (e.kind === 'auth') throw e;
+          refused.push(op.label + ': ' + e.message);
+        }
+      }
+      if (res) {
+        if (op.tmp && res.id) pending.map[op.tmp] = res.id;
+        if (op.action === 'updateTrip' && res.id && res.id !== payload.trip.id) pending.map[payload.trip.id] = res.id;
+        if (op.tmpFile && res.fileId) pending.map[op.tmpFile] = res.fileId;
+        if (op.tmpCost && res.cost && res.cost.id) pending.map[op.tmpCost] = res.cost.id;
+        Object.assign(syncedIds, pending.map);
+      }
+      if (op.fileKey) idbDel(op.fileKey);
+      pending.ops.shift(); saveQueue();
+    }
+    return true;
+  } finally {
+    flushing = false;
+    updatePendingUI();
+    if (refused.length) toast('Couldn\u2019t sync ' + refused.length + ' change' + (refused.length > 1 ? 's' : '') + '. ' + refused[0], true);
+  }
+}
+
+// Tiny IndexedDB wrapper for files waiting to upload.
+let idbConn = null;
+function idb() {
+  if (idbConn) return idbConn;
+  idbConn = new Promise((res, rej) => {
+    if (!window.indexedDB) { rej(new Error('No IndexedDB')); return; }
+    const r = indexedDB.open('travellog', 1);
+    r.onupgradeneeded = () => r.result.createObjectStore('files');
+    r.onsuccess = () => res(r.result);
+    r.onerror = () => rej(r.error);
+  });
+  idbConn.catch(() => { idbConn = null; });
+  return idbConn;
+}
+function idbDo(mode, fn) {
+  return idb().then(db => new Promise((res, rej) => {
+    const tx = db.transaction('files', mode), st = tx.objectStore('files');
+    let out; const r = fn(st);
+    if (r) r.onsuccess = () => { out = r.result; };
+    tx.oncomplete = () => res(out); tx.onerror = () => rej(tx.error); tx.onabort = () => rej(tx.error);
+  }));
+}
+function idbPut(k, v) { return idbDo('readwrite', st => st.put(v, k)); }
+function idbGet(k) { return idbDo('readonly', st => st.get(k)).catch(() => undefined); }
+function idbDel(k) { return idbDo('readwrite', st => st.delete(k)).catch(() => {}); }
+
+// ═══ REMOVE A FILE FROM ITS TRIP ════════════════════════════════════════════
+async function removeViewedFile() {
+  const v = viewing, btn = $('viewer-remove');
+  if (!v || btn.disabled) return;
+  if (!btn.classList.contains('confirm')) { btn.classList.add('confirm'); btn.textContent = 'Tap again to remove'; return; }
+  btn.disabled = true; btn.innerHTML = '<span class="spinner"></span>Removing…';
+  try {
+    const res = await send('removeFile', { tripId: v.tripId, fileId: v.id }, { label: 'Remove ' + v.label.toLowerCase() });
+    const t = findTrip(v.tripId);
+    if (t) ['imageIds','receiptIds','flightDocIds'].forEach(f => { t[f] = (t[f] || []).filter(x => x !== v.id); });
+    state.costs.forEach(c => { if (c.tripId === v.tripId && c.receiptId === v.id) c.receiptId = ''; });
+    saveCache(); navBack(); rerender();
+    toast(res.queued ? QUEUED_MSG : 'Removed from the trip. The file is still in your Drive.');
+  } catch(e) {
+    handleErr(e);
+  } finally {
+    btn.disabled = false; btn.classList.remove('confirm'); btn.textContent = 'Remove from this trip';
+  }
+}
+
+// ═══ EXPENSE REPORT ═════════════════════════════════════════════════════════
+// A clean black-on-white page for one trip: costs, totals by category, and the
+// receipt pictures. "Print / PDF" uses the browser's print (Save as PDF).
+let reportTripId = null;
+function openReport(fromMenu) {
+  const t = findTrip(state.tripId); if (!t) return;
+  reportTripId = t.id;
+  const costs = state.costs.filter(c => c.tripId === t.id).slice().sort((a, b) => (a.date || '').localeCompare(b.date || ''));
+  const total = costs.reduce((s, c) => s + (parseFloat(c.amount) || 0), 0);
+  const byCat = {};
+  costs.forEach(c => { byCat[c.category || 'Other'] = (byCat[c.category || 'Other'] || 0) + (parseFloat(c.amount) || 0); });
+  const u = me(), receipts = t.receiptIds || [];
+  let h = '<div class="rp-kicker">' + esc(companyName(t.company)) + ' · ' + esc(idLabel(t.id)) + '</div>' +
+    '<h2>' + esc(t.jobName || 'Untitled job') + '</h2>' +
+    '<div class="rp-meta">' + esc([t.client, t.location].filter(Boolean).join(', ') || '') + '</div>' +
+    '<div class="rp-meta">' + esc(dateRange(t) || 'No dates') + (u && u.name ? ' · ' + esc(u.name) : '') + '</div>';
+  if (costs.length) {
+    h += '<table><thead><tr><th>Date</th><th>Category</th><th>Description</th><th>Receipt</th><th class="num">Amount</th></tr></thead><tbody>' +
+      costs.map(c => '<tr><td>' + esc(fmtShort(c.date) || '—') + '</td><td>' + esc(c.category || '') + '</td><td>' + esc(c.description || '') + '</td>' +
+        '<td>' + (c.receiptId ? 'Yes' : '—') + '</td><td class="num">' + money(parseFloat(c.amount) || 0) + '</td></tr>').join('') +
+      '</tbody><tfoot><tr><td colspan="4">Total</td><td class="num">' + money(total) + '</td></tr></tfoot></table>';
+    h += '<p class="rp-sub">' + Object.keys(byCat).sort().map(k => esc(k) + ' ' + money(byCat[k])).join(' · ') + '</p>';
+  } else {
+    h += '<p class="rp-sub">No costs logged for this trip.</p>';
+  }
+  if (receipts.length) {
+    h += '<h3>Receipts (' + receipts.length + ')</h3>' + receipts.map((id, i) => {
+      const c = costs.find(x => x.receiptId === id);
+      return '<figure class="rp-receipt" data-rp-file="' + esc(id) + '"><p>Loading receipt ' + (i + 1) + '…</p>' +
+        '<p>Receipt ' + (i + 1) + (c ? ' · ' + esc(c.description || c.category) + ' · ' + money(parseFloat(c.amount) || 0) : '') + '</p></figure>';
+    }).join('');
+  }
+  h += '<p class="rp-sub" style="margin-top:20px">Made with Travel Log on ' + esc(new Date().toLocaleDateString('en-US', { month:'short', day:'numeric', year:'numeric' })) + '.</p>';
+  $('report').innerHTML = h;
+  openScreen('screen-report', !!fromMenu);
+  document.querySelectorAll('#report [data-rp-file]').forEach(fig => {
+    getFileURL(fig.dataset.rpFile, false).then(r => {
+      if (!fig.isConnected) return;
+      const first = fig.querySelector('p');
+      if (r.mime.indexOf('image/') === 0) {
+        const img = new Image(); img.alt = 'Receipt'; img.src = r.url; first.replaceWith(img);
+      } else {
+        first.textContent = 'PDF receipt: open it in the app to view.';
+      }
+    }).catch(() => { const first = fig.querySelector('p'); if (first) first.textContent = 'Couldn\u2019t load this receipt.'; });
+  });
+}
+
+function csvCell(v) { const s = String(v == null ? '' : v); return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; }
+function downloadFile(name, type, text) {
+  const url = URL.createObjectURL(new Blob([text], { type }));
+  const a = document.createElement('a'); a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 30000);
+}
+function downloadCsv() {
+  const t = findTrip(reportTripId); if (!t) return;
+  const rows = [['Trip ID','Job','Company','Date','Category','Description','Amount','Receipt']];
+  state.costs.filter(c => c.tripId === t.id).sort((a, b) => (a.date || '').localeCompare(b.date || '')).forEach(c =>
+    rows.push([idLabel(t.id), t.jobName || '', companyName(t.company), c.date || '', c.category || '', c.description || '', (parseFloat(c.amount) || 0).toFixed(2), c.receiptId ? 'Yes' : 'No']));
+  downloadFile((isTmp(t.id) ? 'trip' : t.id) + '-expenses.csv', 'text/csv', '\ufeff' + rows.map(r => r.map(csvCell).join(',')).join('\r\n'));
+  toast('Spreadsheet downloaded');
+}
+
+// ═══ FLIGHTS → CALENDAR ═════════════════════════════════════════════════════
+// An .ics file: the trip as an all-day event plus one event per flight leg.
+// Times are "floating" (no time zone), so each shows at the airport's local
+// time, the way it's printed on the ticket.
+function icsText(s) { return String(s || '').replace(/\\/g, '\\\\').replace(/\n/g, '\\n').replace(/([,;])/g, '\\$1'); }
+function icsFold(line) { const out = []; while (line.length > 74) { out.push(line.slice(0, 74)); line = ' ' + line.slice(74); } out.push(line); return out.join('\r\n'); }
+function icsStamp(d) { return d.getUTCFullYear() + pad2(d.getUTCMonth() + 1) + pad2(d.getUTCDate()) + 'T' + pad2(d.getUTCHours()) + pad2(d.getUTCMinutes()) + '00Z'; }
+function icsLocal(s) { const m = String(s || '').match(/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/); return m ? m[1] + m[2] + m[3] + 'T' + m[4] + m[5] + '00' : ''; }
+function icsDay(s) { return String(s || '').slice(0, 10).replace(/-/g, ''); }
+function downloadCalendar() {
+  const t = findTrip(state.tripId); if (!t) return;
+  const legs = [].concat((t.departLegs || []).map(l => ['out', l]), (t.returnLegs || []).map(l => ['back', l])).filter(x => icsLocal(x[1].departs));
+  if (!legs.length && !t.dateStart) { toast('Add flight times or trip dates first.'); return; }
+  const stamp = icsStamp(new Date()), uidBase = (isTmp(t.id) ? 'trip-' + Date.now() : t.id) + '@travel-log';
+  const L = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Travel Log//EN', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH'];
+  if (t.dateStart) {
+    const end = parseDay(t.dateEnd || t.dateStart); end.setDate(end.getDate() + 1);
+    L.push('BEGIN:VEVENT', 'UID:trip-' + uidBase, 'DTSTAMP:' + stamp, 'DTSTART;VALUE=DATE:' + icsDay(t.dateStart),
+      'DTEND;VALUE=DATE:' + end.getFullYear() + pad2(end.getMonth() + 1) + pad2(end.getDate()),
+      'SUMMARY:' + icsText((t.jobName || 'Trip') + (isTmp(t.id) ? '' : ' (' + t.id + ')')), 'LOCATION:' + icsText(t.location), 'TRANSP:TRANSPARENT', 'END:VEVENT');
+  }
+  legs.forEach(([dir, l], i) => {
+    const start = icsLocal(l.departs);
+    let end = icsLocal(l.arrives);
+    if (!end || end <= start) { const d = parseLocal(l.departs); d.setHours(d.getHours() + 1); end = icsLocal(d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate()) + 'T' + pad2(d.getHours()) + ':' + pad2(d.getMinutes())); }
+    const title = 'Flight ' + [l.airline, l.flightNo].filter(Boolean).join(' ') + ' ' + (l.from || '?') + '\u2192' + (l.to || '?');
+    L.push('BEGIN:VEVENT', 'UID:' + dir + (i + 1) + '-' + uidBase, 'DTSTAMP:' + stamp, 'DTSTART:' + start, 'DTEND:' + end,
+      'SUMMARY:' + icsText(title.replace(/\s+/g, ' ')), 'LOCATION:' + icsText(l.from || ''),
+      'DESCRIPTION:' + icsText((l.confirmation ? 'Confirmation ' + l.confirmation + '\n' : '') + 'Times are local to each airport.'), 'END:VEVENT');
+  });
+  L.push('END:VCALENDAR');
+  downloadFile((isTmp(t.id) ? 'trip' : t.id) + '-flights.ics', 'text/calendar', L.map(icsFold).join('\r\n') + '\r\n');
+  toast(legs.length ? 'Opening ' + legs.length + ' flight' + (legs.length > 1 ? 's' : '') + ' for your calendar' : 'Opening the trip dates for your calendar');
+}
+
 // ═══ FILE VIEWER ════════════════════════════════════════════════════════════
+let viewing = null;
 function openViewer(id, label) {
   if (!id) return;
+  const t = state.tripId ? findTrip(state.tripId) : null;
+  const onTrip = !!(t && ['imageIds','receiptIds','flightDocIds'].some(f => (t[f] || []).indexOf(id) !== -1));
+  viewing = onTrip ? { id, tripId: t.id, label: label || 'File' } : null;
+  $('viewer-foot').classList.toggle('hidden', !onTrip || isView());
+  $('viewer-remove').classList.remove('confirm'); $('viewer-remove').textContent = 'Remove from this trip';
   $('viewer-title').textContent = label || 'File';
   const body = $('viewer-body');
   body.innerHTML = '<div class="empty"><span class="spinner"></span>Loading…</div>';
@@ -1700,12 +2037,19 @@ async function saveReceipt() {
   try {
     const f = await prepareUpload(pendingReceipt);
     const cost = amt > 0 ? { date: $('rc-date').value, category: $('rc-cat').value, description: $('rc-desc').value.trim(), amount: amt } : null;
-    const res = await api('upload', { tripId, type: 'receipt', data: f.data, name: f.name, mimeType: f.mimeType, cost }, null, 120000);
+    const tmpFile = tmpId('tmpf-'), tmpCost = cost ? tmpId('tmpc-') : '';
+    const res = await send('upload', { tripId, type: 'receipt', data: f.data, name: f.name, mimeType: f.mimeType, cost },
+                           { tmpFile, tmpCost, label: 'Receipt', timeout: 120000 });
     const t = findTrip(tripId);
-    if (t) t.receiptIds = (t.receiptIds || []).concat(res.fileId);
-    if (res.cost) state.costs.push(res.cost);
+    if (res.queued) {
+      if (t) t.receiptIds = (t.receiptIds || []).concat(tmpFile);
+      if (cost) state.costs.push(Object.assign({ id: tmpCost, tripId, receiptId: tmpFile }, cost));
+    } else {
+      if (t) t.receiptIds = (t.receiptIds || []).concat(res.fileId);
+      if (res.cost) state.costs.push(res.cost);
+    }
     saveCache(); navBack(); rerender();
-    toast(res.warning || (res.cost ? 'Receipt and cost saved' : 'Receipt saved'));
+    toast(res.queued ? QUEUED_MSG : res.warning || (res.cost ? 'Receipt and cost saved' : 'Receipt saved'));
   } catch(e) {
     handleErr(e, 'rc-err');
   } finally {
@@ -1713,29 +2057,66 @@ async function saveReceipt() {
   }
 }
 
-function openCostSheet() {
-  $('ct-amt').value = ''; $('ct-desc').value = ''; $('ct-date').value = today(); $('ct-cat').value = 'Airfare';
+let editingCost = null;
+// costId: edit that cost; none: add a new one.
+function openCostSheet(costId) {
+  const c = typeof costId === 'string' ? state.costs.find(x => x.id === costId) : null;
+  editingCost = c || null;
+  $('ct-title').textContent = c ? 'Edit cost' : 'Add cost';
+  $('ct-amt').value = c ? String(c.amount) : ''; $('ct-desc').value = c ? (c.description || '') : '';
+  $('ct-date').value = c ? (c.date || '') : today(); $('ct-cat').value = c ? (c.category || 'Other') : 'Airfare';
+  if (c && COST_CATS.indexOf(c.category) === -1) $('ct-cat').value = 'Other';
+  $('ct-save').textContent = c ? 'Save changes' : 'Save cost';
+  $('ct-delete').classList.toggle('hidden', !c);
+  $('ct-delete').classList.remove('confirm'); $('ct-delete').textContent = 'Delete cost';
+  $('ct-note').classList.toggle('hidden', !(c && c.receiptId));
+  $('ct-note').textContent = c && c.receiptId ? 'This cost has a receipt. Deleting the cost keeps the receipt on the trip.' : '';
   $('ct-err').textContent = '';
-  $('ct-trip').textContent = state.tripId;
+  $('ct-trip').textContent = idLabel(state.tripId);
   openSheet('sheet-cost');
 }
 
 async function saveCostSheet() {
   const amt = parseFloat($('ct-amt').value);
   if (!(amt > 0)) { $('ct-err').textContent = 'Enter an amount above zero.'; return; }
-  const cost = { tripId: state.tripId, date: $('ct-date').value, category: $('ct-cat').value,
-                 description: $('ct-desc').value.trim(), amount: amt, receiptId: '' };
-  const btn = $('ct-save');
+  const fields = { date: $('ct-date').value, category: $('ct-cat').value, description: $('ct-desc').value.trim(), amount: amt };
+  const btn = $('ct-save'), label = btn.textContent, editing = editingCost;
   btn.disabled = true; btn.innerHTML = '<span class="spinner"></span>Saving…';
   try {
-    await api('saveCost', { cost });
-    state.costs.push(cost);
-    saveCache(); navBack(); rerender();
-    toast('Cost saved');
+    if (editing) {
+      const res = await send('updateCost', { cost: Object.assign({ id: editing.id }, fields) }, { label: 'Edit cost' });
+      Object.assign(editing, fields);
+      saveCache(); navBack(); rerender();
+      toast(res.queued ? QUEUED_MSG : 'Cost updated');
+    } else {
+      const cost = Object.assign({ id: tmpId('tmpc-'), tripId: state.tripId, receiptId: '' }, fields);
+      const res = await send('saveCost', { cost }, { tmp: cost.id, label: 'New cost' });
+      if (!res.queued && res.id) cost.id = res.id;
+      state.costs.push(cost);
+      saveCache(); navBack(); rerender();
+      toast(res.queued ? QUEUED_MSG : 'Cost saved');
+    }
   } catch(e) {
     handleErr(e, 'ct-err');
   } finally {
-    btn.disabled = false; btn.textContent = 'Save cost';
+    btn.disabled = false; btn.textContent = label;
+  }
+}
+
+async function deleteCostSheet() {
+  const c = editingCost, btn = $('ct-delete');
+  if (!c || btn.disabled) return;
+  if (!btn.classList.contains('confirm')) { btn.classList.add('confirm'); btn.textContent = 'Tap again to delete'; return; }
+  btn.disabled = true; btn.innerHTML = '<span class="spinner"></span>Deleting…';
+  try {
+    const res = await send('deleteCost', { id: c.id }, { label: 'Delete cost' });
+    state.costs = state.costs.filter(x => x !== c);
+    saveCache(); navBack(); rerender();
+    toast(res.queued ? QUEUED_MSG : 'Cost deleted');
+  } catch(e) {
+    handleErr(e, 'ct-err');
+  } finally {
+    btn.disabled = false; btn.classList.remove('confirm'); btn.textContent = 'Delete cost';
   }
 }
 
@@ -1745,14 +2126,17 @@ async function uploadFiles(files, type) {
   if (!files.length || !tripId) return;
   const noun = type === 'flight' ? 'flight document' : 'photo';
   const field = type === 'flight' ? 'flightDocIds' : 'imageIds';
-  let done = 0, failed = 0, lastErr = '';
+  let done = 0, failed = 0, lastErr = '', queuedCount = 0;
   toast('Uploading ' + files.length + ' ' + noun + (files.length > 1 ? 's' : '') + '…', true);
   for (const file of files) {
     try {
       const f = await prepareUpload(file, type === 'flight' ? 2400 : 2000);
-      const res = await api('upload', { tripId, type, data: f.data, name: f.name, mimeType: f.mimeType }, null, 120000);
+      const tmpFile = tmpId('tmpf-');
+      const res = await send('upload', { tripId, type, data: f.data, name: f.name, mimeType: f.mimeType },
+                             { tmpFile, label: noun.charAt(0).toUpperCase() + noun.slice(1), timeout: 120000 });
       const t = findTrip(tripId);
-      if (t) t[field] = (t[field] || []).concat(res.fileId);
+      if (t) t[field] = (t[field] || []).concat(res.queued ? tmpFile : res.fileId);
+      if (res.queued) queuedCount++;
       done++;
       if (done + failed < files.length) toast('Uploading… ' + (done + failed) + ' of ' + files.length, true);
     } catch(e) {
@@ -1763,7 +2147,7 @@ async function uploadFiles(files, type) {
   saveCache();
   if (state.tripId === tripId) { renderTrip(); if ($('screen-form').classList.contains('open')) renderFormDocs(findTrip(tripId)); }
   const label = done > 1 ? done + ' ' + noun + 's uploaded' : noun.charAt(0).toUpperCase() + noun.slice(1) + ' uploaded';
-  toast(failed ? done + ' uploaded, ' + failed + ' failed: ' + lastErr : label);
+  toast(queuedCount ? QUEUED_MSG : failed ? done + ' uploaded, ' + failed + ' failed: ' + lastErr : label);
 }
 
 // Shrinks phone photos (often 3–8 MB) to ~2000 px JPEGs before upload. PDFs go as-is.
@@ -1827,6 +2211,7 @@ function pressed(groupId, attr) {
 function viewUrl(key) { return location.origin + location.pathname + '#key=' + encodeURIComponent(key); }
 
 function openShareSheet(replace) {
+  if (state.tripId && isTmp(state.tripId)) { if (replace) navBack(); toast('This trip hasn\u2019t synced yet. Share it once you\u2019re back online.'); return; }
   const t = state.tripId ? findTrip(state.tripId) : null;
   const tripBtn = $('sh-scope-trip');
   tripBtn.disabled = !t;
@@ -1956,14 +2341,14 @@ async function deleteCurrentTrip() {
   const btn = $('del-go');
   btn.disabled = true; btn.innerHTML = '<span class="spinner"></span>Deleting…';
   try {
-    await api('deleteTrip', { id });
+    const res = await send('deleteTrip', { id }, { label: 'Delete trip' });
     state.trips = state.trips.filter(t => t.id !== id);
     state.costs = state.costs.filter(c => c.tripId !== id);
     saveCache();
     state.tripId = null;
     navTo(0);
     renderList();
-    toast('Trip ' + id + ' deleted');
+    toast(res.queued ? QUEUED_MSG : 'Trip ' + idLabel(id) + ' deleted');
   } catch(e) {
     handleErr(e, 'del-err');
   } finally {
@@ -2334,9 +2719,18 @@ async function saveTripForm() {
   btns.forEach(b => { b.disabled = true; });
   $('form-save-2').innerHTML = '<span class="spinner"></span>Saving…';
   try {
-    const res = await api(mode === 'edit' ? 'updateTrip' : 'saveTrip', { trip });
+    const tmp = mode === 'edit' ? '' : tmpId('TMP-');
+    const res = await send(mode === 'edit' ? 'updateTrip' : 'saveTrip', { trip }, { tmp, label: mode === 'edit' ? 'Trip edit' : 'New trip' });
     let movedTo = '';
-    if (mode === 'edit' && res && res.id && res.id !== trip.id) {
+    if (res.queued) {
+      if (mode === 'edit') {
+        const i = state.trips.findIndex(x => x.id === trip.id);
+        if (i !== -1) state.trips[i] = trip;     // a company change gets its new ID when it syncs
+      } else {
+        trip.id = tmp;
+        state.trips.push(trip);
+      }
+    } else if (mode === 'edit' && res && res.id && res.id !== trip.id) {
       // Company changed: the server gave the trip a new ID and moved its rows.
       const oldId = trip.id;
       trip.id = res.id; movedTo = res.id;
@@ -2354,7 +2748,7 @@ async function saveTripForm() {
     }
     sortTrips(); saveCache();
     navBack(); rerender();
-    toast(res && res.warning ? res.warning : movedTo ? 'Trip moved to ' + movedTo : (mode === 'edit' ? 'Trip updated' : 'Trip ' + trip.id + ' saved'));
+    toast(res.queued ? QUEUED_MSG : res && res.warning ? res.warning : movedTo ? 'Trip moved to ' + movedTo : (mode === 'edit' ? 'Trip updated' : 'Trip ' + trip.id + ' saved'));
   } catch(e) {
     handleErr(e, 'form-err');
   } finally {
