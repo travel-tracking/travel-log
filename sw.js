@@ -1,7 +1,7 @@
 // Travel Log — service worker
 // Caches the app itself so it opens with no signal. Trip data is NOT cached
 // here; the app keeps its own saved copy. Bump CACHE when you change files.
-const CACHE = 'travel-log-v8';
+const CACHE = 'travel-log-v9';
 const SHELL = [
   './',
   './index.html',

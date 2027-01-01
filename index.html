@@ -308,9 +308,6 @@ body.desk #searchrow.hidden { display:block !important; }
 body.desk .searchrow input { background:var(--bg); height:44px; }
 body.desk .tabs { background:var(--bg); margin-top:12px; }
 body.desk .list { padding-bottom:24px; }
-body.desk .row:hover { border-color:var(--acc); }
-body.desk .row[aria-current="true"] { border:2px solid var(--acc); background:var(--acc-soft); padding:11px 13px; }
-body.desk .next[aria-current="true"] { box-shadow:inset 0 0 0 3px var(--heroacc); }
 
 /* Right pane: the open trip */
 body.desk #view-trip { flex:1; min-width:0; }
@@ -327,8 +324,6 @@ body.desk:not(.viewonly) .head-acts { display:flex; flex-wrap:wrap; justify-cont
 body.desk .facts { grid-template-columns:repeat(4,minmax(0,1fr)); gap:10px; }
 body.desk .fact.desk-only { display:block; }
 body.desk .tcols { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:0 14px; align-items:start; padding:0 14px; }
-body.desk .tcol section.card, body.desk .tcol .flights { margin:14px 0 0; }
-body.desk .pair { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px; }
 body.desk .thumbs { grid-template-columns:repeat(5,minmax(0,1fr)); }
 body.desk:not(.viewonly) .or-drop { display:inline; font-weight:400; color:var(--heromut); }
 body.desk:not(.viewonly) .card .or-drop { color:var(--muted); }
@@ -421,6 +416,80 @@ body:not(.multi) .multi-only, body:not(.admin) .admin-only, body.admin .member-o
   .report { margin:0; padding:0; border-radius:0; }
 }
 
+/* ═══ REDESIGN (2.9): sentence-case labels, boarding-pass flights, ledger costs ═══ */
+.cap { font-size:14px; letter-spacing:0; text-transform:none; }
+.eyebrow { font-family:inherit; font-size:14px; font-weight:400; letter-spacing:0; text-transform:none; color:var(--muted); }
+.pill { font-size:12px; letter-spacing:0; text-transform:none; padding:2px 9px; }
+.form-label { letter-spacing:0; font-size:15px; }
+.datebox small { font-size:13px; }
+
+/* Trip list: rows with a rule between them, route on the right */
+.list { gap:0; }
+.row { background:none; border:none; border-bottom:1px solid var(--line); border-radius:0; padding:12px 4px; }
+.row:active { background:var(--surf2); border-color:var(--line); }
+.row-side { flex-shrink:0; font-family:var(--mono); font-weight:700; font-size:13px; white-space:nowrap; color:var(--ink); }
+.row-side .plane { color:var(--acct); font-family:inherit; }
+
+/* Boarding pass: the trip's flights, and the next trip on the home screen */
+.pass { --stub:100px; --notch:var(--bg); position:relative; display:flex; width:100%; text-align:left; background:var(--hero); color:var(--onhero); border-radius:14px; margin-top:10px; overflow:hidden; }
+.pass::before, .pass::after { content:""; position:absolute; right:calc(var(--stub) - 9px); width:18px; height:18px; border-radius:50%; background:var(--notch); }
+.pass::before { top:-9px; } .pass::after { bottom:-9px; }
+.pass-main { flex:1; min-width:0; padding:14px 14px 12px 16px; }
+.pass-stub { width:var(--stub); flex-shrink:0; padding:14px 12px; border-left:2px dashed var(--hero-line); display:flex; flex-direction:column; justify-content:space-between; gap:10px; }
+.pass-top { display:flex; justify-content:space-between; gap:8px; font-size:13px; color:var(--heromut); }
+.pass-top b { color:var(--heroacc); }
+.pass-title { display:block; font-size:21px; font-weight:700; line-height:1.15; margin-top:6px; }
+.pass-sub { display:block; font-size:14px; color:var(--heromut); }
+.pass-codes { display:flex; align-items:center; gap:8px; margin:8px 0 2px; }
+.pass-code { font-family:var(--mono); font-weight:700; font-size:30px; line-height:1; }
+.pass-via { flex:1; min-width:0; display:flex; flex-direction:column; align-items:center; font-size:12px; color:var(--heromut); text-align:center; line-height:1.3; }
+.pass-via .warn { color:#FFB4A8; }
+.pass-line { width:100%; height:2px; background:var(--heroacc); margin:4px 0; position:relative; }
+.pass-line i { position:absolute; left:50%; top:-4px; width:10px; height:10px; margin-left:-5px; border-radius:50%; background:var(--hero); border:2px solid var(--heroacc); }
+.pass-times { display:flex; justify-content:space-between; font-size:14px; color:var(--heromut); }
+.pass-fl { font-family:var(--mono); font-weight:700; font-size:13px; margin-top:8px; overflow-wrap:anywhere; }
+.pass-lab { display:block; font-size:11px; color:var(--heromut); }
+.pass-conf { display:block; font-family:var(--mono); font-weight:700; font-size:15px; color:var(--heroacc); letter-spacing:.04em; overflow-wrap:anywhere; }
+.pass-conf.none { font-family:inherit; font-size:13px; font-weight:400; color:var(--heromut); letter-spacing:0; }
+.pass-link { font-size:13px; color:var(--heroacc); font-weight:700; text-align:left; min-height:32px; }
+.next.pass { margin:6px 14px 0; width:calc(100% - 28px); }
+body.desk #view-list .pass { --notch:var(--surf); }
+
+/* Trip screen: sections on the page instead of cards */
+.trip-head p + p { margin-top:0; }
+.facts { margin:16px 18px 0; gap:0; border-top:1px solid var(--line); border-bottom:1px solid var(--line); }
+.fact { background:none; border:none; border-radius:0; padding:10px 0 10px 12px; }
+.fact:first-child { padding-left:0; }
+.fact + .fact { border-left:1px solid var(--line); }
+.fact b { font-size:16px; margin-top:0; }
+.fact small { margin-top:1px; }
+.sec { margin:26px 18px 0; }
+.sec-head { display:flex; align-items:baseline; gap:8px; min-height:36px; }
+.sh { font-size:19px; font-weight:700; }
+.sh .n { font-weight:400; font-size:16px; color:var(--muted); margin-left:6px; }
+.sec-head .add { margin-left:auto; color:var(--acct); font-size:15px; font-weight:700; min-height:36px; padding-left:10px; display:inline-flex; align-items:center; gap:4px; }
+body.desk:not(.viewonly) .sec-head .drop-hint + .add { margin-left:0; }
+.sec .muted.empty-line { padding:6px 0 2px; }
+.sec .fl-doc { color:var(--ink); border-bottom:1px solid var(--line); min-height:48px; }
+.sec .fl-doc svg.ic, .sec .fl-doc .fl-view { color:var(--acct); }
+.sec .legacy { font-size:15px; color:var(--muted); margin-top:4px; line-height:1.5; }
+.ledger .line-main { display:grid; grid-template-columns:54px minmax(0,1fr) auto; gap:10px; align-items:baseline; }
+.ledger .ld { font-size:13px; color:var(--muted); }
+.ledger .amt { font-size:15px; }
+.ltotal { display:flex; justify-content:space-between; align-items:baseline; border-top:3px double var(--ink); padding-top:10px; font-weight:700; }
+.ltotal .mono { color:var(--cost); font-size:18px; }
+.dl { display:grid; grid-template-columns:100px minmax(0,1fr); gap:8px 12px; margin-top:6px; font-size:16px; }
+.dl dt { color:var(--muted); }
+.dl dd { margin:0; white-space:pre-line; overflow-wrap:anywhere; }
+body.desk .tcols { padding:0 18px; gap:0 32px; }
+body.desk .tcol .sec { margin:24px 0 0; }
+body.desk .facts { margin:16px 18px 0; }
+body.desk .trip-head { padding:0 14px 0 18px; }
+body.desk .row { padding:12px 10px; }
+body.desk .row:hover { background:var(--surf2); border-color:var(--line); }
+body.desk .row[aria-current="true"] { border:none; border-bottom:1px solid var(--line); background:var(--acc-soft); box-shadow:inset 4px 0 0 var(--acc); padding:12px 10px; }
+body.desk .next[aria-current="true"] { box-shadow:0 0 0 3px var(--heroacc); }
+
 /* Lock */
 .lock { display:flex; flex-direction:column; justify-content:center; min-height:100vh; min-height:100dvh; padding:calc(var(--safe-t) + 24px) 24px calc(var(--safe-b) + 24px); }
 .lock img { border-radius:18px; margin-bottom:18px; }
@@ -460,7 +529,7 @@ body:not(.multi) .multi-only, body:not(.admin) .admin-only, body.admin .member-o
 <section id="view-list" class="view hidden">
   <header class="topbar">
     <div style="flex:1;min-width:0"><div class="eyebrow" id="eyebrow">Travel log</div><h1 class="title">Travel log</h1></div>
-    <button class="new-btn owner-only" id="new-btn"><span data-ic="plus"></span>Log trip</button>
+    <button class="new-btn owner-only" id="new-btn"><span data-ic="plus"></span>Log a trip</button>
     <button class="icon-btn" id="search-btn" aria-label="Search" aria-expanded="false" data-ic="search"></button>
     <button class="icon-btn" id="app-menu-btn" aria-label="Menu" data-ic="more"></button>
   </header>
@@ -476,7 +545,7 @@ body:not(.multi) .multi-only, body:not(.admin) .admin-only, body.admin .member-o
   </div>
   <div class="summary" id="summary"></div>
   <div class="list" id="trip-list"></div>
-  <button class="fab" id="fab"><span data-ic="plus"></span>Log trip</button>
+  <button class="fab" id="fab"><span data-ic="plus"></span>Log a trip</button>
 </section>
 
 <!-- ═══ TRIP ═══════════════════════════════════════════════════════════════ -->
@@ -488,8 +557,8 @@ body:not(.multi) .multi-only, body:not(.admin) .admin-only, body.admin .member-o
   </header>
   <div class="trip-body" id="trip-body"></div>
   <nav class="actionbar" aria-label="Trip actions">
-    <button class="primary" id="act-receipt"><span data-ic="camera"></span>Receipt</button>
-    <button id="act-cost">+ Cost</button>
+    <button class="primary" id="act-receipt"><span data-ic="camera"></span>Add receipt</button>
+    <button id="act-cost">Add cost</button>
     <button id="act-edit">Edit</button>
   </nav>
 </section>
@@ -638,7 +707,7 @@ body:not(.multi) .multi-only, body:not(.admin) .admin-only, body.admin .member-o
       <div id="legacy-flight-note" class="legacy-note hidden"></div>
       <div id="form-docs" class="form-docs hidden" data-drop="flight"></div>
 
-      <div class="form-label">DEPARTING FLIGHT</div>
+      <div class="form-label">Departing flight</div>
       <div class="flight-card">
         <div id="legs-depart"></div>
         <div class="flight-actions">
@@ -647,7 +716,7 @@ body:not(.multi) .multi-only, body:not(.admin) .admin-only, body.admin .member-o
         </div>
       </div>
 
-      <div class="form-label">RETURN FLIGHT</div>
+      <div class="form-label">Return flight</div>
       <div class="flight-card">
         <div id="legs-return"></div>
         <div class="flight-actions">
@@ -658,7 +727,7 @@ body:not(.multi) .multi-only, body:not(.admin) .admin-only, body.admin .member-o
       </div>
 
       <div class="fa-ops">
-      <div class="form-label">OPERATIONS</div>
+      <div class="form-label">Operations</div>
       <div class="field"><label for="f-equip">Equipment (comma-separated)</label><input id="f-equip" placeholder="Drone, thermal camera"></div>
       <div class="field"><label for="f-crew">Crew (comma-separated)</label><input id="f-crew" placeholder="Name (role), Name (role)"></div>
       <div class="field"><label for="f-notes">Notes</label><textarea id="f-notes" placeholder="Authorizations, coordination notes…"></textarea></div>
@@ -806,7 +875,7 @@ body:not(.multi) .multi-only, body:not(.admin) .admin-only, body.admin .member-o
 // The Apps Script web app this app talks to. The access key is NOT stored here:
 // each device enters it once.
 const API_URL = 'https://script.google.com/macros/s/AKfycbzOaohsvipdGgOU0B8XpW-FUt5QX0zUqFKXbHaHjSJL-UsUkICoORTf6oFSOw2wH2G9Tw/exec';
-const APP_VERSION = '2.8';
+const APP_VERSION = '2.9';
 
 const KEY_STORE   = 'travellog.key';
 const CACHE_STORE = 'travellog.cache';
@@ -1109,7 +1178,7 @@ function bindEvents() {
   });
   $('search').addEventListener('input', e => { state.search = e.target.value; renderList(); });
   $('app-menu-btn').addEventListener('click', () => {
-    $('am-info').textContent = 'Version ' + APP_VERSION + (state.lastSync ? ' · Last synced ' + fmtAgo(state.lastSync) : '');
+    $('am-info').textContent = 'Version ' + APP_VERSION + (state.lastSync ? '. Last synced ' + fmtAgo(state.lastSync) + '.' : '');
     const u = me();
     $('am-who').innerHTML = u ? '<span class="avatar">' + esc((u.name || '?').charAt(0).toUpperCase()) + '</span><span class="grow"><b>Signed in as ' + esc(u.name || '') + '</b>' +
       '<small>' + (u.isOwner ? 'Owner · manages who has access' : 'Your trips are visible only to you') + '</small></span>' : '';
@@ -1456,8 +1525,9 @@ function pickNext() {
 }
 
 function renderList() {
-  const names = state.companies.map(c => c.name);
-  $('eyebrow').textContent = names.length ? names.join(' · ') : 'Travel log';
+  // Your name (v5 servers); older servers: your company names.
+  const u = me(), names = state.companies.map(c => c.name);
+  $('eyebrow').textContent = u && u.name ? u.name : names.join(', ');
   document.querySelectorAll('[data-tab]').forEach(b => b.setAttribute('aria-selected', String(b.dataset.tab === state.tab)));
 
   const el = $('trip-list');
@@ -1500,7 +1570,7 @@ function renderSummary() {
   const days = trips.reduce((s, t) => s + (t.dateEnd ? daysBetween(t.dateStart, t.dateEnd) : 0), 0);
   const ids = trips.map(t => t.id);
   const spent = state.costs.filter(c => ids.indexOf(c.tripId) !== -1).reduce((s, c) => s + (parseFloat(c.amount) || 0), 0);
-  $('summary').innerHTML = '<span>' + year + ' · ' + trips.length + ' trip' + (trips.length === 1 ? '' : 's') + ' · ' + days + ' day' + (days === 1 ? '' : 's') + ' on site</span>' +
+  $('summary').innerHTML = '<span>' + trips.length + ' trip' + (trips.length === 1 ? '' : 's') + ' and ' + days + ' day' + (days === 1 ? '' : 's') + ' on site in ' + year + '</span>' +
     '<span class="mono">' + moneyShort(spent) + '</span>';
 }
 
@@ -1508,10 +1578,10 @@ function nextCardHTML(t) {
   const ph = tripPhase(t);
   let label;
   if (ph === 'now') {
-    label = 'On site · day ' + daysBetween(t.dateStart, today()) + ' of ' + daysBetween(t.dateStart, t.dateEnd || t.dateStart);
+    label = 'On site, day ' + daysBetween(t.dateStart, today()) + ' of ' + daysBetween(t.dateStart, t.dateEnd || t.dateStart);
   } else {
     const n = daysUntil(t.dateStart);
-    label = 'Next up · ' + (n <= 0 ? 'today' : n === 1 ? 'tomorrow' : 'in ' + n + ' days');
+    label = 'Next up, ' + (n <= 0 ? 'today' : n === 1 ? 'tomorrow' : 'in ' + n + ' days');
   }
   const home = ph === 'now' && (t.returnLegs || []).length;
   const legs = home ? t.returnLegs : ((t.departLegs || []).length ? t.departLegs : (t.returnLegs || []));
@@ -1519,44 +1589,42 @@ function nextCardHTML(t) {
   if (legs.length) {
     const first = legs[0], last = legs[legs.length - 1], stops = legs.length - 1;
     const via = legs.slice(0, -1).map(l => l.to).filter(Boolean).join(', ');
-    route = '<div class="route">' +
-      '<div class="route-cap">' + (home ? 'Flight home' : legs === t.returnLegs ? 'Return' : 'Flight out') + (first.departs ? ' · ' + esc(dayLabel(first.departs)) : '') + '</div>' +
-      '<div class="route-row">' +
-        '<div><div class="route-code">' + esc(first.from || '—') + '</div><div class="route-time">' + esc(timeOnly(first.departs)) + '</div></div>' +
-        '<div class="route-mid"><span>' + (stops ? stops + ' stop' + (stops > 1 ? 's' : '') + (via ? ' · ' + esc(via) : '') : 'Nonstop') + '</span>' +
-          '<div class="route-line"><i></i></div><span class="mono">' + esc(legs.map(l => l.flightNo).filter(Boolean).join(' · ')) + '</span></div>' +
-        '<div style="text-align:right"><div class="route-code">' + esc(last.to || '—') + '</div><div class="route-time">' + esc(timeOnly(last.arrives)) + '</div></div>' +
-      '</div></div>';
+    const when = (home ? 'Flight home' : legs === t.returnLegs ? 'Return' : 'Flight out') + (first.departs ? ', ' + dayLabel(first.departs).split(',')[0] : '');
+    route = '<span class="pass-codes"><span class="pass-code">' + esc(first.from || '—') + '</span>' +
+      '<span class="pass-via">' + esc(when) + '<span class="pass-line"><i></i></span>' + (stops ? stops + ' stop' + (stops > 1 ? 's' : '') + (via ? ', ' + esc(via) : '') : 'Nonstop') + '</span>' +
+      '<span class="pass-code">' + esc(last.to || '—') + '</span></span>' +
+      '<span class="pass-times"><span>' + esc(timeOnly(first.departs) || '') + '</span><span>' + esc(timeOnly(last.arrives) || '') + '</span></span>';
   }
   const conf = legs.length ? legs[0].confirmation : '';
-  return '<button class="next" data-trip="' + esc(t.id) + '"' + (t.id === state.tripId ? ' aria-current="true"' : '') + ' aria-label="' + esc(label + ': ' + (t.jobName || t.id) + '. Open trip') + '">' +
-    '<div class="next-top"><span class="next-label">' + esc(label.toUpperCase()) + '</span><span class="next-id' + (isTmp(t.id) ? ' tmp' : '') + '">' + esc(idLabel(t.id)) + '</span></div>' +
-    '<span class="next-title">' + esc(t.jobName || 'Untitled job') + '</span>' +
-    '<div class="next-sub">' + esc([t.client, t.location, dateRange(t)].filter(Boolean).join(' · ')) + '</div>' +
-    route +
-    '<div class="next-foot"><span>' + (conf ? 'Confirmation <span class="mono">' + esc(conf) + '</span>' : '') + '</span><b>Open trip →</b></div>' +
+  return '<button class="next pass" data-trip="' + esc(t.id) + '"' + (t.id === state.tripId ? ' aria-current="true"' : '') + ' aria-label="' + esc(label + ': ' + (t.jobName || idLabel(t.id)) + '. Open trip') + '">' +
+    '<span class="pass-main"><span class="pass-top"><b>' + esc(label) + '</b><span class="mono' + (isTmp(t.id) ? ' tmp' : '') + '">' + esc(idLabel(t.id)) + '</span></span>' +
+      '<span class="pass-title">' + esc(t.jobName || 'Untitled job') + '</span>' +
+      '<span class="pass-sub">' + esc([t.client, t.location].filter(Boolean).join(', ') || dateRange(t)) + '</span>' +
+      (route || '<span class="pass-sub" style="margin-top:8px">' + esc(dateRange(t)) + '</span>') + '</span>' +
+    '<span class="pass-stub"><span>' + (conf ? '<span class="pass-lab">Confirmation</span><span class="pass-conf">' + esc(conf) + '</span>'
+                                              : '<span class="pass-lab">Dates</span><span class="pass-conf none">' + esc(shortRange(t)) + '</span>') + '</span>' +
+      '<span class="pass-link">Open trip</span></span>' +
   '</button>';
 }
 
 function rowHTML(t) {
   const d = parseDay(t.dateStart);
   const days = t.dateStart && t.dateEnd ? daysBetween(t.dateStart, t.dateEnd) : 0;
-  const fl = cardFlightLabel(t);
   const parts = [];
   if (t.location) parts.push(esc(t.location));
   if (days) parts.push(days + ' day' + (days > 1 ? 's' : ''));
-  if (fl !== '—') parts.push('<span class="mono">' + esc(fl) + '</span>');
-  else if (t.location || days) parts.push('Ground');
-  const sub = parts.join(' · ');
+  const sub = parts.join(', ');
+  const d0 = (t.departLegs || [])[0], dl = (t.departLegs || [])[(t.departLegs || []).length - 1];
+  const side = d0 && (d0.from || dl.to) ? '<span class="row-side">' + esc(d0.from || '?') + ' <span class="plane">\u2708</span> ' + esc(dl.to || '?') + '</span>' : '';
   const total = tripTotal(t.id);
   return '<button class="row" data-trip="' + esc(t.id) + '"' + (t.id === state.tripId ? ' aria-current="true"' : '') + '>' +
-    '<span class="datebox">' + (d ? '<small>' + d.toLocaleDateString('en-US', { month:'short' }).toUpperCase() + '</small><b>' + d.getDate() + '</b>' : '<small>NO</small><small>DATE</small>') + '</span>' +
+    '<span class="datebox">' + (d ? '<small>' + d.toLocaleDateString('en-US', { month:'short' }) + '</small><b>' + d.getDate() + '</b>' : '<small>No</small><small>date</small>') + '</span>' +
     '<span class="row-main">' +
       '<span class="row-top"><span class="tid' + (isTmp(t.id) ? ' tmp' : '') + '" style="color:' + companyColor(t.company) + '">' + esc(idLabel(t.id)) + '</span>' + statusPill(t.status) +
         (total > 0 ? '<span class="amt" style="font-size:12px">' + money(total) + '</span>' : '') + '</span>' +
       '<span class="row-name">' + esc(t.jobName || 'Untitled job') + '</span>' +
       '<span class="row-sub">' + (sub || esc(t.client || '—')) + '</span>' +
-    '</span></button>';
+    '</span>' + side + '</button>';
 }
 
 // ═══ TRIP VIEW ══════════════════════════════════════════════════════════════
@@ -1581,71 +1649,71 @@ function openTrip(id) {
 
 function renderTrip() {
   const t = findTrip(state.tripId); if (!t) return;
-  $('trip-top').innerHTML = '<span class="tid" style="font-size:13px;color:' + companyColor(t.company) + '">' +
-    esc(companyName(t.company).toUpperCase()) + ' · ' + esc(idLabel(t.id)) + '</span>';
+  $('trip-top').innerHTML = '<span class="muted" style="font-size:14px">' + esc(companyName(t.company)) + '</span> ' +
+    '<span class="tid' + (isTmp(t.id) ? ' tmp' : '') + '" style="font-size:13px;color:' + companyColor(t.company) + '">' + esc(idLabel(t.id)) + '</span>';
 
   const costs = state.costs.filter(c => c.tripId === t.id);
   const total = costs.reduce((s, c) => s + (parseFloat(c.amount) || 0), 0);
   const receipts = t.receiptIds || [], photos = t.imageIds || [];
   const days = t.dateStart && t.dateEnd ? daysBetween(t.dateStart, t.dateEnd) : 0;
+  const count = n => n ? '<span class="n">' + n + '</span>' : '';
 
   // Desktop shows the action buttons here, beside the title, instead of the bottom bar.
   let h = '<div class="trip-head"><div class="th-main">' + statusPill(t.status) +
     '<h1>' + esc(t.jobName || 'Untitled job') + '</h1>' +
-    '<p>' + esc([t.client, t.location].filter(Boolean).join(' · ') || 'No client or location') + '</p></div>' +
+    (t.client || t.location ? (t.client ? '<p>' + esc(t.client) + '</p>' : '') + (t.location ? '<p>' + esc(t.location) + '</p>' : '') : '<p>No client or location</p>') + '</div>' +
     '<div class="head-acts owner-only">' +
       '<button class="primary" data-act="add-receipt">' + ic('camera') + 'Add receipt</button>' +
-      '<button data-act="add-cost">+ Cost</button>' +
+      '<button data-act="add-cost">Add cost</button>' +
       '<button data-act="edit">' + ic('edit') + 'Edit</button>' +
       '<button data-act="share">' + ic('share') + 'Share</button></div></div>';
 
   h += '<div class="facts">' +
-    '<div class="fact"><small>Dates</small><b>' + esc(shortRange(t)) + '</b></div>' +
-    '<div class="fact"><small>On site</small><b>' + (days ? days + ' day' + (days > 1 ? 's' : '') : '—') + '</b></div>' +
-    '<div class="fact"><small>Spent</small><b class="mono" style="color:var(--cost)">' + moneyShort(total) + '</b></div>' +
-    '<div class="fact desk-only"><small>Receipts</small><b>' + receipts.length + '</b></div></div>';
+    '<div class="fact"><b>' + esc(shortRange(t)) + '</b><small>Dates</small></div>' +
+    '<div class="fact"><b>' + (days ? days + ' day' + (days > 1 ? 's' : '') : '—') + '</b><small>On site</small></div>' +
+    '<div class="fact"><b class="mono" style="color:var(--cost)">' + moneyShort(total) + '</b><small>Spent</small></div>' +
+    '<div class="fact desk-only"><b>' + receipts.length + '</b><small>Receipts</small></div></div>';
 
-  // Two columns on desktop; on a phone these wrappers stack as before.
+  // Two columns on desktop; on a phone these wrappers stack.
   h += '<div class="tcols"><div class="tcol">';
-  h += flightsHTML(t).replace('<section ', '<section data-drop="flight" ');
+  h += flightsHTML(t);
 
-  h += '<section class="card" aria-label="Costs"><div class="card-head"><h2 class="cap">Costs' + (costs.length ? ' · ' + costs.length : '') + '</h2><button data-act="add-cost">+ Add</button></div>';
+  h += '<section class="sec ledger" aria-label="Costs"><div class="sec-head"><h2 class="sh">Costs' + count(costs.length) + '</h2><button class="add" data-act="add-cost">+ Add</button></div>';
   if (costs.length) {
     // A cost with an ID (Code.gs v5.2+) can be tapped to edit or delete it.
-    h += costs.map(c => '<div class="line"><button class="line-main" data-act="edit-cost" data-cost="' + esc(c.id || '') + '"' +
+    h += costs.slice().sort((a, b) => (a.date || '').localeCompare(b.date || '')).map(c => '<div class="line"><button class="line-main" data-act="edit-cost" data-cost="' + esc(c.id || '') + '"' +
       (c.id && !isView() ? ' aria-label="Edit ' + esc(c.description || c.category) + ', ' + money(parseFloat(c.amount) || 0) + '"' : ' disabled') + '>' +
-      '<span class="grow">' + esc(c.description || c.category) +
-      '<small>' + esc(fmtShort(c.date) || 'No date') + ' · ' + esc(c.category) + '</small></span>' +
+      '<span class="ld">' + esc(fmtShort(c.date) || 'No date') + '</span>' +
+      '<span class="grow">' + esc(c.description || c.category) + '<small>' + esc(c.category) + (c.receiptId ? ', receipt' : '') + '</small></span>' +
       '<span class="amt">' + money(parseFloat(c.amount) || 0) + '</span></button>' +
       (c.receiptId ? '<button class="clip" data-act="view-file" data-file="' + esc(c.receiptId) + '" data-name="Receipt" aria-label="View receipt">' + ic('clip') + '</button>' : '') +
       '</div>').join('');
-    h += '<div class="total"><span>Total</span><span class="mono">' + money(total) + '</span></div>';
+    h += '<div class="ltotal"><span>Total</span><span class="mono">' + money(total) + '</span></div>';
   } else {
-    h += '<p class="muted" style="padding:4px 0 6px">No costs logged yet.</p>';
+    h += '<p class="muted empty-line">No costs logged yet.</p>';
   }
   h += '</section></div><div class="tcol">';
 
-  h += '<section class="card" aria-label="Receipts" data-drop="receipt"><div class="card-head"><h2 class="cap">Receipts' + (receipts.length ? ' · ' + receipts.length : '') + '</h2><span class="drop-hint">Drop a receipt here</span><button data-act="add-receipt">+ Add</button></div>';
+  h += '<section class="sec" aria-label="Receipts" data-drop="receipt"><div class="sec-head"><h2 class="sh">Receipts' + count(receipts.length) + '</h2><span class="drop-hint">Drop a receipt here</span><button class="add" data-act="add-receipt">+ Add</button></div>';
   h += receipts.length ? receipts.map((id, i) => {
     const c = costs.find(x => x.receiptId === id);
     return '<button class="line" data-act="view-file" data-file="' + esc(id) + '" data-name="Receipt ' + (i + 1) + '">' +
       ic('receipt') + '<span class="grow">Receipt ' + (i + 1) +
-      (c ? '<small>' + esc(c.description || c.category) + ' · ' + money(parseFloat(c.amount) || 0) + '</small>' : '') + '</span>' +
+      (c ? '<small>' + esc(c.description || c.category) + ', ' + money(parseFloat(c.amount) || 0) + '</small>' : '') + '</span>' +
       '<span style="color:var(--acct);font-weight:700">View</span></button>';
-  }).join('') : '<p class="muted" style="padding:4px 0 6px">No receipts yet.</p>';
+  }).join('') : '<p class="muted empty-line">No receipts yet.</p>';
   h += '</section>';
 
-  h += '<section class="card" aria-label="Photos" data-drop="image"><div class="card-head"><h2 class="cap">Photos' + (photos.length ? ' · ' + photos.length : '') + '</h2><span class="drop-hint">Drop photos here</span><button data-act="add-photos">+ Add</button></div>';
+  h += '<section class="sec" aria-label="Photos" data-drop="image"><div class="sec-head"><h2 class="sh">Photos' + count(photos.length) + '</h2><span class="drop-hint">Drop photos here</span><button class="add" data-act="add-photos">+ Add</button></div>';
   h += photos.length ? '<div class="thumbs">' + photos.map((id, i) =>
     '<button class="thumb" data-act="view-file" data-file="' + esc(id) + '" data-name="Photo ' + (i + 1) + '" aria-label="Photo ' + (i + 1) + '"><span class="spinner" style="margin:0"></span></button>').join('') + '</div>'
-    : '<p class="muted" style="padding:4px 0 6px">No photos yet.</p>';
+    : '<p class="muted empty-line">No photos yet.</p>';
   h += '</section>';
 
-  h += '<div class="pair">';
-  h += '<section class="card" aria-label="Crew"><h2 class="cap">Crew</h2>' + tagList(t.crew) + '</section>';
-  h += '<section class="card" aria-label="Equipment"><h2 class="cap">Equipment</h2>' + tagList(t.equipment) + '</section>';
-  h += '</div>';
-  h += '<section class="card" aria-label="Notes" style="margin-bottom:4px"><h2 class="cap">Notes</h2><p class="notes">' + esc(t.notes || 'No notes.') + '</p></section>';
+  const lines = arr => arr && arr.length ? arr.map(esc).join('\n') : '<span class="muted">None listed</span>';
+  h += '<section class="sec" aria-label="Crew and equipment" style="margin-bottom:4px"><div class="sec-head"><h2 class="sh">Crew and equipment</h2></div>' +
+    '<dl class="dl"><dt>Crew</dt><dd>' + lines(t.crew) + '</dd><dt>Equipment</dt><dd>' + lines(t.equipment) + '</dd>' +
+    '<dt>Notes</dt><dd>' + (t.notes ? esc(t.notes) : '<span class="muted">No notes</span>') + '</dd></dl></section>';
   h += '</div></div>';
 
   $('trip-body').innerHTML = h;
@@ -1653,52 +1721,48 @@ function renderTrip() {
 }
 
 function flightsHTML(t) {
-  const d = t.departLegs || [], r = t.returnLegs || [];
-  const docs = flightDocsHTML(t);
-  if (!d.length && !r.length) {
-    if (hasLegacyFlight(t)) {
-      const f = t.flight;
-      return '<section class="flights" aria-label="Flights"><div class="card-head"><h2 class="cap">Flights · older entry</h2></div>' +
-        '<div class="fl-dir"><small>FLIGHT</small><span class="mono">' + esc((f.airline + ' ' + (f.flightNo !== '—' ? f.flightNo : '')).trim() || '—') + '</span></div>' +
-        (f.departs ? '<div class="fl-detail">Out: ' + esc(f.departs) + '</div>' : '') +
-        (f.returnFlight && f.returnFlight !== '—' ? '<div class="fl-detail">Return: ' + esc(f.returnFlight) + '</div>' : '') + docs + '</section>';
-    }
-    if ((t.flightDocIds || []).length) {
-      return '<section class="flights" aria-label="Flights"><div class="card-head"><h2 class="cap">Flights</h2></div>' +
-        '<p class="fl-detail" style="margin-left:0">Not entered yet. Your flight documents are below.</p>' + docs + '</section>';
-    }
-    return '<section class="card" aria-label="Flights"><h2 class="cap">Flights</h2><p class="muted" style="padding:4px 0 2px">No flights entered.</p>' + docs + '</section>';
+  const d = t.departLegs || [], r = t.returnLegs || [], docs = t.flightDocIds || [];
+  let body = '';
+  if (d.length || r.length) {
+    body = passHTML('Out', d, docs) + passHTML('Back', r, d.length ? [] : docs);
+  } else if (hasLegacyFlight(t)) {
+    const f = t.flight;
+    body = '<p class="legacy">Older entry: ' + esc((f.airline + ' ' + (f.flightNo !== '—' ? f.flightNo : '')).trim() || 'flight') +
+      (f.departs ? '<br>Out: ' + esc(f.departs) : '') + (f.returnFlight && f.returnFlight !== '—' ? '<br>Return: ' + esc(f.returnFlight) : '') + '</p>';
+  } else {
+    body = '<p class="muted empty-line">' + (docs.length ? 'Not entered yet. Your flight documents are below.' : 'No flights entered.') + '</p>';
   }
-  const conf = (d[0] && d[0].confirmation) || (r[0] && r[0].confirmation) || '';
-  const confBack = r[0] && r[0].confirmation && d[0] && d[0].confirmation && r[0].confirmation !== d[0].confirmation ? r[0].confirmation : '';
-  return '<section class="flights" aria-label="Flights"><div class="card-head"><h2 class="cap">Flights</h2>' +
-    (conf ? '<span class="fl-conf">Conf. <span class="mono">' + esc(conf) + '</span></span>' : '') + '</div>' +
-    dirHTML('OUT', d) + dirHTML('BACK', r, confBack) + docs + '</section>';
+  // E-tickets, itineraries, booking screenshots: kept apart from receipts.
+  body += docs.map((id, i) => '<button class="line fl-doc" data-act="view-file" data-file="' + esc(id) + '" data-name="Flight document ' + (i + 1) + '">' +
+      ic('ticket') + '<span class="grow">Flight document ' + (i + 1) + '</span><span class="fl-view">View</span></button>').join('');
+  return '<section class="sec" aria-label="Flights" data-drop="flight"><div class="sec-head"><h2 class="sh">Flights</h2>' +
+    '<span class="drop-hint">Drop e-tickets here</span><button class="add fl-add" data-act="add-flightdoc">+ E-ticket</button></div>' + body + '</section>';
 }
 
-// E-tickets, itineraries, booking screenshots: kept apart from receipts.
-function flightDocsHTML(t) {
-  const ids = t.flightDocIds || [];
-  return '<div class="fl-docs">' + ids.map((id, i) =>
-    '<button class="fl-doc" data-act="view-file" data-file="' + esc(id) + '" data-name="Flight document ' + (i + 1) + '">' +
-      ic('ticket') + '<span class="grow">Flight document ' + (i + 1) + '</span><span class="fl-view">View</span></button>').join('') +
-    '<button class="fl-add" data-act="add-flightdoc">' + ic('plus') + 'Add e-ticket or itinerary<span class="or-drop">or drop it here</span></button></div>';
-}
-
-function dirHTML(label, legs, conf) {
-  if (!legs.length) return '<div class="fl-dir"><small>' + label + '</small><span class="muted" style="color:var(--heromut)">Not entered</span></div>';
-  const codes = [legs[0].from || '?'].concat(legs.map(l => l.to || '?')).join(' → ');
-  const first = legs[0], last = legs[legs.length - 1];
-  let h = '<div class="fl-dir"><small>' + label + '</small><span class="mono">' + esc(codes) + '</span></div>';
-  h += '<div class="fl-detail">' + esc([first.departs ? dayLabel(first.departs) : '', (timeOnly(first.departs) || '?') + ' → ' + (timeOnly(last.arrives) || '?')].filter(Boolean).join(' · ')) +
-    ' · ' + esc(legs.map(l => l.flightNo).filter(Boolean).join(', ') || 'No flight #') + '</div>';
+// One boarding pass per direction: big airport codes, times, flight numbers,
+// and a tear-off stub with the confirmation number.
+function passHTML(label, legs, docs) {
+  if (!legs.length) return '<p class="muted empty-line">No ' + (label === 'Out' ? 'outbound' : 'return') + ' flight entered.</p>';
+  const first = legs[0], last = legs[legs.length - 1], stops = legs.length - 1;
+  let via = stops ? stops + ' stop' + (stops > 1 ? 's' : '') + ', ' + legs.slice(0, -1).map(l => l.to || '?').join(', ') : 'Nonstop';
+  const waits = [];
   for (let i = 1; i < legs.length; i++) {
     const lo = layoverInfo(legs[i - 1], legs[i]);
-    if (lo) h += '<div class="fl-detail' + (lo.mins < 0 ? ' warn' : '') + '">' + layoverLabel(lo) + '</div>';
+    if (lo) waits.push(lo.mins < 0 ? '<span class="warn">Check times</span>' : fmtDuration(lo.mins) + ' layover');
   }
-  if (legs.length === 1) h += '<div class="fl-detail">Nonstop</div>';
-  if (conf) h += '<div class="fl-detail">Conf. <span class="mono" style="color:var(--heroacc)">' + esc(conf) + '</span></div>';
-  return h;
+  const conf = first.confirmation || '';
+  const airlines = legs.map(l => l.airline).filter((a, i, arr) => a && arr.indexOf(a) === i).join(', ');
+  return '<div class="pass"><div class="pass-main">' +
+      '<div class="pass-top"><span><b>' + label + '</b>' + (first.departs ? '&ensp;' + esc(dayLabel(first.departs)) : '') + '</span><span>' + esc(airlines) + '</span></div>' +
+      '<div class="pass-codes"><span class="pass-code">' + esc(first.from || '?') + '</span>' +
+        '<span class="pass-via">' + esc(via) + '<span class="pass-line"><i></i></span>' + (waits.join(', ') || '&nbsp;') + '</span>' +
+        '<span class="pass-code">' + esc(last.to || '?') + '</span></div>' +
+      '<div class="pass-times"><span>' + esc(timeOnly(first.departs) || '—') + '</span><span>' + esc(timeOnly(last.arrives) || '—') + '</span></div>' +
+      '<div class="pass-fl">' + esc(legs.map(l => l.flightNo).filter(Boolean).join(' + ') || 'No flight number') + '</div>' +
+    '</div><div class="pass-stub"><div><span class="pass-lab">Confirmation</span>' +
+      (conf ? '<span class="pass-conf">' + esc(conf) + '</span>' : '<span class="pass-conf none">Not entered</span>') + '</div>' +
+      (docs.length ? '<button class="pass-link" data-act="view-file" data-file="' + esc(docs[0]) + '" data-name="Flight document 1">E-ticket \u203a</button>' : '') +
+    '</div></div>';
 }
 
 function loadThumbs() {
@@ -2903,14 +2967,14 @@ function layoverInfo(prev, next) {
   return a && d ? { mins: Math.round((d - a) / 60000), airport: next.from || prev.to || '' } : null;
 }
 function layoverLabel(lo) {
-  if (lo.mins < 0) return 'Check times — connection leaves before the previous leg lands';
-  return 'Layover' + (lo.airport ? ' in ' + esc(lo.airport) : '') + ' · ' + fmtDuration(lo.mins);
+  if (lo.mins < 0) return 'Check times: the connection leaves before the previous leg lands';
+  return 'Layover' + (lo.airport ? ' in ' + esc(lo.airport) : '') + ', ' + fmtDuration(lo.mins);
 }
 
 // ═══ SMALL HELPERS ══════════════════════════════════════════════════════════
 function findTrip(id) { return state.trips.find(t => t.id === id); }
 function tripTotal(id) { return state.costs.filter(c => c.tripId === id).reduce((s, c) => s + (parseFloat(c.amount) || 0), 0); }
-function statusPill(s) { s = s || 'Draft'; return '<span class="pill st-' + esc(s.toLowerCase().replace(/\s+/g, '-')) + '">' + esc(s) + '</span>'; }
+function statusPill(s) { s = s || 'Draft'; return '<span class="pill st-' + esc(s.toLowerCase().replace(/\s+/g, '-')) + '">' + esc(s.charAt(0).toUpperCase() + s.slice(1).toLowerCase()) + '</span>'; }
 function esc(s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;'); }
 function money(n) { return n.toLocaleString('en-US', { style:'currency', currency:'USD' }); }
 function moneyShort(n) { return n >= 10000 ? '$' + (n / 1000).toFixed(1) + 'k' : '$' + Math.round(n).toLocaleString('en-US'); }

@@ -10,7 +10,7 @@ A phone-first web app for logging work trips: dates, flights (including connecti
 
 **Trips**
 - Log a trip with the job name, client, location, dates, status, crew, equipment and notes.
-- A **Next up** card shows the next trip, or the one you're on now, with its route, flight times and confirmation number.
+- Your next trip, or the one you're on now, shows as a **boarding pass** with its route, flight times and confirmation number. Each trip's flights show the same way.
 - **Upcoming / Past / All** tabs and a yearly summary (trips, days on site, total spent).
 - Search across jobs, clients, locations, flight numbers, airports and confirmation numbers.
 - Edit or delete a trip. Deleting also removes its flights and costs. Uploaded files are kept.
