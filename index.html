@@ -373,7 +373,12 @@ body:not(.multi) .multi-only, body:not(.admin) .admin-only, body.admin .member-o
 .prow button.confirm { background:var(--bad-b); }
 .pill.st-you { background:var(--info-b); color:var(--info-t); }
 .swatch { width:14px; height:14px; border-radius:4px; flex-shrink:0; align-self:center; }
-.co-grid { display:grid; grid-template-columns:110px minmax(0,1fr); gap:10px; }
+.code-row { display:flex; align-items:center; gap:12px; }
+.code-row input { width:110px; flex-shrink:0; }
+.code-row .muted { font-size:14px; }
+.code-row .mono { color:var(--acct); }
+.co-help { background:var(--bg); border-radius:10px; padding:10px 12px; margin:-2px 0 12px; font-size:13px; color:var(--muted); line-height:1.5; }
+.co-help b { color:var(--ink); }
 .keyrow { display:flex; gap:8px; }
 .keyrow input { flex:1; min-width:0; }
 .keyrow button { white-space:nowrap; font-size:15px; padding:0 12px; }
@@ -643,11 +648,15 @@ body:not(.multi) .multi-only, body:not(.admin) .admin-only, body.admin .member-o
           <h2 class="cap" id="co-form-title">Add a company</h2>
           <button class="link-btn hidden" id="co-cancel">Cancel</button>
         </div>
-        <div class="co-grid">
-          <div class="field"><label for="co-code">Code</label><input id="co-code" class="mono" maxlength="5" autocapitalize="characters" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="ABC" aria-describedby="co-hint"></div>
-          <div class="field"><label for="co-name">Name</label><input id="co-name" maxlength="60" autocomplete="off" placeholder="Company name"></div>
+        <div class="field"><label for="co-name">Company name</label><input id="co-name" maxlength="60" autocomplete="off" placeholder="e.g. Acme Aerial Services"></div>
+        <div class="field"><label for="co-code">Short code</label>
+          <div class="code-row"><input id="co-code" class="mono" maxlength="5" autocapitalize="characters" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="AAS" aria-describedby="co-preview co-hint"><span class="muted" id="co-preview" aria-live="polite"></span></div>
         </div>
-        <p class="muted" id="co-hint" style="font-size:13px;margin:-4px 0 12px;line-height:1.45">2–5 letters. The code starts each trip's ID. It can't change once a trip uses it, but the name can.</p>
+        <div class="co-help" id="co-hint">
+          <b>What's the short code?</b> A 2–5 letter abbreviation, usually the company's initials. It's filled in from the name, and you can change it. It starts every trip ID for that company.<br>
+          Examples: Acme Aerial Services → <span class="mono">AAS</span> · Northeast Inspections → <span class="mono">NEI</span>
+          <span id="co-lock-note" class="hidden"><br>This code is used by your trips, so it can't change. You can still rename the company.</span>
+        </div>
         <button class="btn-ghost" id="co-save" style="width:100%">+ Add company</button>
         <div class="err" id="co-err" aria-live="polite"></div>
       </div>
@@ -732,7 +741,7 @@ body:not(.multi) .multi-only, body:not(.admin) .admin-only, body.admin .member-o
 // The Apps Script web app this app talks to. The access key is NOT stored here:
 // each device enters it once.
 const API_URL = 'https://script.google.com/macros/s/AKfycbzOaohsvipdGgOU0B8XpW-FUt5QX0zUqFKXbHaHjSJL-UsUkICoORTf6oFSOw2wH2G9Tw/exec';
-const APP_VERSION = '2.5';
+const APP_VERSION = '2.6';
 
 const KEY_STORE   = 'travellog.key';
 const CACHE_STORE = 'travellog.cache';
@@ -1038,8 +1047,9 @@ function bindEvents() {
   $('co-save').addEventListener('click', saveCompanyForm);
   $('co-cancel').addEventListener('click', () => { resetCompanyForm(); $('co-err').textContent = ''; });
   $('co-list').addEventListener('click', onCompanyListClick);
-  ['co-code','co-name'].forEach(id => $(id).addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); saveCompanyForm(); } }));
-  $('co-code').addEventListener('input', e => { const v = e.target.value.toUpperCase().replace(/[^A-Z]/g, ''); if (v !== e.target.value) e.target.value = v; $('co-err').textContent = ''; });
+  ['co-name','co-code'].forEach(id => $(id).addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); saveCompanyForm(); } }));
+  $('co-code').addEventListener('input', e => { const v = e.target.value.toUpperCase().replace(/[^A-Z]/g, ''); if (v !== e.target.value) e.target.value = v; coCodeTouched = !!v; $('co-err').textContent = ''; updateCodePreview(); });
+  $('co-name').addEventListener('input', () => { if (!coCodeTouched && !$('co-code').disabled) $('co-code').value = suggestCode($('co-name').value); $('co-err').textContent = ''; updateCodePreview(); });
   $('pp-back').addEventListener('click', navBack);
   $('pp-add').addEventListener('click', () => openPersonSheet('add'));
   $('pp-list').addEventListener('click', onPeopleClick);
@@ -1953,7 +1963,18 @@ async function deleteCurrentTrip() {
 // ═══ MY COMPANIES ═══════════════════════════════════════════════════════════
 // Everyone keeps their own list. The code starts each trip's ID (ABC-013), so
 // a code your trips use can't change or go away; the name can.
-let coEdit = null, coWelcome = false, coBusy = false;
+let coEdit = null, coWelcome = false, coBusy = false, coCodeTouched = false;
+// Initials of the name, e.g. "Acme Aerial Services" → AAS. One word: its first 3 letters.
+function suggestCode(name) {
+  const words = String(name || '').toUpperCase().replace(/[^A-Z\s]/g, ' ').split(/\s+/).filter(w => w && ['THE','OF','AND'].indexOf(w) === -1);
+  let code = words.map(w => w[0]).join('').slice(0, 5);
+  if (code.length < 2) code = (words[0] || '').slice(0, 3);
+  return code.length >= 2 ? code : '';
+}
+function updateCodePreview() {
+  const c = $('co-code').value;
+  $('co-preview').innerHTML = /^[A-Z]{2,5}$/.test(c) ? 'Trip IDs: <span class="mono">' + esc(c) + '-001</span>…' : '';
+}
 function coTrips(code) { return state.trips.filter(t => t.company === code).length; }
 
 function maybeWelcome() {
@@ -1967,7 +1988,7 @@ function openCompanies(welcome, replace) {
   resetCompanyForm(); $('co-err').textContent = '';
   renderCompanies();
   openScreen('screen-companies', replace);
-  if (coWelcome && !state.companies.length) setTimeout(() => $('co-code').focus(), 50);
+  if (coWelcome && !state.companies.length) setTimeout(() => $('co-name').focus(), 50);
 }
 
 function renderCompanies() {
@@ -1975,7 +1996,7 @@ function renderCompanies() {
   $('co-title').textContent = coWelcome ? 'Welcome' + (u && u.name ? ', ' + u.name.split(' ')[0] : '') : 'My companies';
   $('co-intro').textContent = coWelcome
     ? 'Add the companies you travel for. You can add more or rename them later from the menu.'
-    : 'Trips are logged under one of these. The code starts each trip\u2019s ID, like ' + ((list[0] && list[0].code) || 'ABC') + '-013. Only you see your list.';
+    : 'Trips are logged under one of these. The short code starts each trip\u2019s ID, like ' + ((list[0] && list[0].code) || 'AAS') + '-013. Only you see your list.';
   $('co-list').innerHTML = list.length ? list.map((c, i) => {
     const n = coTrips(c.code);
     return '<div class="prow"><span class="swatch" style="background:var(--c' + (i % 3 + 1) + ')"></span>' +
@@ -1991,6 +2012,7 @@ function renderCompanies() {
 function resetCompanyForm() {
   coEdit = null;
   $('co-code').value = ''; $('co-name').value = ''; $('co-code').disabled = false;
+  coCodeTouched = false; $('co-lock-note').classList.add('hidden'); updateCodePreview();
   $('co-form-title').textContent = 'Add a company';
   $('co-save').textContent = '+ Add company';
   $('co-cancel').classList.add('hidden');
@@ -2003,6 +2025,8 @@ function onCompanyListClick(e) {
     coEdit = c.code;
     $('co-code').value = c.code; $('co-name').value = c.name;
     $('co-code').disabled = coTrips(c.code) > 0;
+    $('co-lock-note').classList.toggle('hidden', !$('co-code').disabled);
+    coCodeTouched = true; updateCodePreview();
     $('co-form-title').textContent = 'Edit ' + c.code;
     $('co-save').textContent = 'Save changes';
     $('co-cancel').classList.remove('hidden');
@@ -2027,8 +2051,8 @@ function saveCompanyForm() {
   if (coBusy) return;
   const err = $('co-err');
   const code = $('co-code').value.trim().toUpperCase(), name = $('co-name').value.trim();
-  if (!/^[A-Z]{2,5}$/.test(code)) { err.textContent = 'The code needs 2 to 5 letters (A–Z).'; $('co-code').focus(); return; }
-  if (!name) { err.textContent = 'Give the company a name.'; $('co-name').focus(); return; }
+  if (!name) { err.textContent = 'Enter the company name.'; $('co-name').focus(); return; }
+  if (!/^[A-Z]{2,5}$/.test(code)) { err.textContent = 'The short code needs 2 to 5 letters (A–Z), like AAS.'; $('co-code').focus(); return; }
   if (state.companies.some(x => x.code === code && x.code !== coEdit)) { err.textContent = 'You already have ' + code + '.'; return; }
   let list;
   if (coEdit) list = state.companies.map(x => x.code === coEdit ? { code, name } : x);
