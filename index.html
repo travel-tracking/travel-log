@@ -679,7 +679,7 @@ body:not(.multi) .multi-only, body:not(.admin) .admin-only, body.admin .member-o
       <button class="btn" id="pp-add" style="margin-top:16px">+ Add a person</button>
       <div class="card flat howto">
         <b style="font-size:15px">How it works</b>
-        <p>• <b>Turn off</b> stops their key right away. Their trips and files stay, and <b>Turn on</b> brings them back.<br>• <b>New key</b> replaces a lost key. The old one stops working.<br>• Their uploads go in their own folder under <b>People</b> in your Drive folder, and their trips are rows in your Sheet, so you can see those there.</p>
+        <p>• <b>Turn off</b> stops their key right away. Their trips and files stay, and <b>Turn on</b> brings them back.<br>• <b>Remove</b> (after turning someone off) deletes them and their trips for good. Their files stay in your Drive.<br>• <b>New key</b> replaces a lost key. The old one stops working.<br>• Their uploads go in their own folder under <b>People</b> in your Drive folder, and their trips are rows in your Sheet, so you can see those there.</p>
       </div>
     </div>
   </div>
@@ -706,6 +706,15 @@ body:not(.multi) .multi-only, body:not(.admin) .admin-only, body.admin .member-o
     <div class="grid2"><button class="btn-ghost" id="ps-copy">Copy link</button><button class="btn" id="ps-send" style="height:48px;line-height:48px">Share…</button></div>
     <p class="muted" style="font-size:13px;margin-top:12px;line-height:1.45">They can change their key from their own menu. After that, only they know it.</p>
   </div>
+</div>
+
+<!-- ═══ SHEET: remove a person (owner only) ════════════════════════════════ -->
+<div class="sheet" id="sheet-remove" role="dialog" aria-modal="true" aria-labelledby="rm-title">
+  <div class="grab"></div>
+  <h2 id="rm-title" style="font-size:20px;margin-bottom:6px"></h2>
+  <p class="muted" id="rm-sub" style="line-height:1.55;margin-bottom:16px"></p>
+  <div class="grid2"><button class="btn-ghost" id="rm-cancel">Cancel</button><button class="btn-danger" id="rm-go">Remove</button></div>
+  <div class="err" id="rm-err" aria-live="polite"></div>
 </div>
 
 <!-- ═══ SHEET: change my key (people other than the owner) ════════════════ -->
@@ -741,7 +750,7 @@ body:not(.multi) .multi-only, body:not(.admin) .admin-only, body.admin .member-o
 // The Apps Script web app this app talks to. The access key is NOT stored here:
 // each device enters it once.
 const API_URL = 'https://script.google.com/macros/s/AKfycbzOaohsvipdGgOU0B8XpW-FUt5QX0zUqFKXbHaHjSJL-UsUkICoORTf6oFSOw2wH2G9Tw/exec';
-const APP_VERSION = '2.6';
+const APP_VERSION = '2.7';
 
 const KEY_STORE   = 'travellog.key';
 const CACHE_STORE = 'travellog.cache';
@@ -1060,6 +1069,8 @@ function bindEvents() {
   $('ps-send').addEventListener('click', () => sendLink($('ps-link').textContent, '', 'Your sign-in link for Travel Log. Open it on your phone, then add it to your home screen to use it like an app:'));
   $('mk-make').addEventListener('click', () => { $('mk-key').value = makeKey(); $('mk-err').textContent = ''; });
   $('mk-save').addEventListener('click', saveMyKey);
+  $('rm-cancel').addEventListener('click', navBack);
+  $('rm-go').addEventListener('click', removePerson);
   $('mk-key').addEventListener('keydown', e => { if (e.key === 'Enter') saveMyKey(); });
   document.querySelectorAll('[data-theme-choice]').forEach(b => b.addEventListener('click', () => {
     store.set(THEME_STORE, b.dataset.themeChoice); applyTheme(b.dataset.themeChoice);
@@ -2112,7 +2123,7 @@ function renderPeople() {
     }
     if (!p.active) {
       return '<div class="prow off"><span class="grow"><b>' + esc(p.name) + ' <span class="pill">Turned off</span></b><small>' + trips + ' kept' + (p.offSince ? ' · off since ' + esc(fmtShort(p.offSince.slice(0, 10))) : '') + '</small></span>' +
-        '<button data-pact="on" data-id="' + esc(p.id) + '">Turn on</button></div>';
+        '<button data-pact="on" data-id="' + esc(p.id) + '">Turn on</button><button class="bad" data-pact="remove" data-id="' + esc(p.id) + '">Remove</button></div>';
     }
     const used = p.lastUsed ? 'last used ' + fmtAgo(new Date(p.lastUsed).getTime()) : 'hasn\u2019t signed in yet';
     return '<div class="prow"><span class="grow"><b>' + esc(p.name) + ' <span class="pill st-confirmed">Active</span></b><small>' + trips + ' · ' + esc(used) + '</small></span>' +
@@ -2124,6 +2135,7 @@ async function onPeopleClick(e) {
   const p = people.find(x => x.id === b.dataset.id); if (!p) return;
   const act = b.dataset.pact;
   if (act === 'key') { openPersonSheet('key', p); return; }
+  if (act === 'remove') { openRemoveSheet(p); return; }
   if (act === 'off' && !b.classList.contains('confirm')) {
     document.querySelectorAll('#pp-list .confirm').forEach(x => { x.classList.remove('confirm'); x.textContent = 'Turn off'; });
     b.classList.add('confirm'); b.textContent = 'Tap again to turn off';
@@ -2173,6 +2185,36 @@ async function savePerson() {
     loadPeople();
   } catch(e) {
     handleErr(e, 'ps-err');
+  } finally {
+    btn.disabled = false; btn.textContent = label;
+  }
+}
+
+// Remove: only offered for people who are turned off.
+let removeTarget = null;
+function openRemoveSheet(p) {
+  removeTarget = p;
+  const n = p.trips;
+  $('rm-title').textContent = 'Remove ' + p.name + '?';
+  $('rm-sub').textContent = (n ? 'This deletes their ' + n + ' trip' + (n > 1 ? 's' : '') + ', with those trips\u2019 flights and costs, and any view links they made. '
+                               : 'They have no trips. Any view links they made are deleted too. ') +
+    'Their uploaded files stay in your Drive folder under People. Their key stops working and their name can be used again. This can\u2019t be undone.';
+  $('rm-err').textContent = '';
+  $('rm-go').textContent = n ? 'Remove and delete ' + n + ' trip' + (n > 1 ? 's' : '') : 'Remove';
+  openSheet('sheet-remove');
+}
+async function removePerson() {
+  const p = removeTarget, btn = $('rm-go');
+  if (!p || btn.disabled) return;
+  const label = btn.textContent;
+  btn.disabled = true; btn.innerHTML = '<span class="spinner"></span>Removing…';
+  try {
+    await api('removePerson', { id: p.id });
+    navBack();
+    toast(p.name + ' removed');
+    await loadPeople();
+  } catch(e) {
+    handleErr(e, 'rm-err');
   } finally {
     btn.disabled = false; btn.textContent = label;
   }

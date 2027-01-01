@@ -119,6 +119,7 @@ The owner (the `MY_KEY` holder) adds people in the app under **⋯ → People**:
 - **Companies:** the first time someone opens the app, they add their own companies under **⋯ → My companies**. Everyone has their own list. A company's code is part of trip IDs, and IDs stay unique across everyone because numbering is shared per code.
 - **Keys:** people can replace their own key with **⋯ → Change my key**. Keys are stored only as salted hashes, so even Script Properties doesn't reveal them. If someone loses their key, **New key** on the People screen sets a new one.
 - **Turn off / Turn on:** stops or restores a person's key right away. It also stops their view links. Their trips and files stay put.
+- **Remove:** for someone already turned off. Deletes their trips (with those trips' flights and costs) and their view links, and frees their name and key for reuse. Their uploaded files stay in Drive, and their folder is renamed "(removed <date>)".
 - **Where their data lives:** uploads go to `People/<Name> (<id>)/` inside the owner's Drive folder. Trips are rows in the owner's Sheet (Owner column), so the owner can see them in the Sheet itself.
 
 ---
