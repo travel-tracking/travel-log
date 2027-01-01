@@ -2,7 +2,7 @@
 
 A phone-first web app for logging work trips: dates, flights (including connections), costs, receipts and site photos. You install it on your home screen like a regular app. Your data lives in a Google Sheet and Google Drive that you own.
 
-**Live app:** https://bryanjohnson111.github.io/travel-log/
+**Live app:** https://travel-tracking.github.io/travel-log/
 
 ---
 
