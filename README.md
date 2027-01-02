@@ -40,6 +40,9 @@ A phone-first web app for logging work trips: dates, flights (including connecti
 - Each link ends after 1, 7 or 30 days, or never, and can be turned off at any time from the app. Turning one link off doesn't affect any other link or your own access.
 - Opening a view link on your own phone leaves your full access as it is.
 
+**Installing**
+- A few seconds after you sign in, the app offers to install itself. Chrome and Edge show an **Install** button; on an iPhone or iPad it shows the Share → Add to Home Screen steps. **Not now** asks again in 14 days; **Don't ask again** stops it. **⋯ → Install app** is there any time it isn't installed yet. View links never ask.
+
 **On a computer**
 - The same link works in any desktop browser, and Chrome or Edge can install it as a desktop app.
 - In a window 1000 px or wider, the trip list stays on the left and the open trip shows on the right. Clicking another trip swaps it in place.

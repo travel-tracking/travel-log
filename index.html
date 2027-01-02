@@ -518,6 +518,14 @@ body.desk .next[aria-current="true"] { box-shadow:0 0 0 3px var(--heroacc); }
 .miles { font-family:var(--mono); font-weight:700; font-size:15px; white-space:nowrap; }
 .mtotal-pay { display:block; font-weight:400; font-size:13px; color:var(--muted); }
 
+/* Install prompt (3.2) */
+.in-head { display:flex; gap:14px; align-items:flex-start; margin-bottom:14px; }
+.in-head img { border-radius:14px; flex-shrink:0; box-shadow:0 2px 8px rgba(0,0,0,.18); }
+.in-head h2 { font-size:20px; margin-bottom:4px; }
+.in-head p { font-size:14px; line-height:1.45; }
+.in-steps { margin:0 0 4px 22px; display:flex; flex-direction:column; gap:10px; font-size:16px; line-height:1.4; }
+.in-ic { display:inline-flex; width:24px; height:24px; border:1.5px solid var(--acct); color:var(--acct); border-radius:6px; align-items:center; justify-content:center; font-weight:700; vertical-align:middle; }
+
 /* Lock */
 .lock { display:flex; flex-direction:column; justify-content:center; min-height:100vh; min-height:100dvh; padding:calc(var(--safe-t) + 24px) 24px calc(var(--safe-b) + 24px); }
 .lock img { border-radius:18px; margin-bottom:18px; }
@@ -666,6 +674,7 @@ body.desk .next[aria-current="true"] { box-shadow:0 0 0 3px var(--heroacc); }
   </div>
   <p class="muted" style="font-size:13px;margin-bottom:6px">Auto follows your phone's light or dark setting.</p>
   <button class="menu-item owner-only multi-only" id="am-companies"><span data-ic="building"></span>My companies</button>
+  <button class="menu-item hidden" id="am-install"><span data-ic="download"></span>Install app</button>
   <button class="menu-item owner-only multi-only" id="am-rate"><span data-ic="car"></span>Mileage rate</button>
   <button class="menu-item owner-only admin-only" id="am-people"><span data-ic="people"></span>People</button>
   <button class="menu-item owner-only" id="am-share"><span data-ic="share"></span>Share a view link</button>
@@ -883,6 +892,23 @@ body.desk .next[aria-current="true"] { box-shadow:0 0 0 3px var(--heroacc); }
   <div class="err" id="dr-err" aria-live="polite"></div>
 </div>
 
+<!-- ═══ SHEET: install the app ═════════════════════════════════════════════ -->
+<div class="sheet" id="sheet-install" role="dialog" aria-modal="true" aria-labelledby="in-title">
+  <div class="grab"></div>
+  <div class="in-head"><img src="icons/icon-192.png" alt="" width="56" height="56"><div><h2 id="in-title">Install Travel Log</h2>
+    <p class="muted">Opens from your home screen like any app, full screen, works with no signal, and keeps you signed in.</p></div></div>
+  <div id="in-native">
+    <button class="btn" id="in-go">Install</button>
+  </div>
+  <ol class="in-steps hidden" id="in-ios">
+    <li>Tap the <b>Share</b> button <span class="in-ic" aria-hidden="true">&#x2191;&#xFE0E;</span> in your browser's toolbar.</li>
+    <li>Scroll down and tap <b>Add to Home Screen</b>.</li>
+    <li>Tap <b>Add</b>. Travel Log appears on your home screen.</li>
+  </ol>
+  <div class="grid2" style="margin-top:10px"><button class="btn-ghost" id="in-later">Not now</button><button class="btn-ghost" id="in-never">Don't ask again</button></div>
+  <p class="muted" style="font-size:13px;margin-top:10px;text-align:center">You can install it any time from the ⋯ menu.</p>
+</div>
+
 <!-- ═══ SHEET: mileage rate ════════════════════════════════════════════════ -->
 <div class="sheet" id="sheet-rate" role="dialog" aria-modal="true" aria-labelledby="mr-title">
   <div class="grab"></div>
@@ -952,7 +978,7 @@ body.desk .next[aria-current="true"] { box-shadow:0 0 0 3px var(--heroacc); }
 // The Apps Script web app this app talks to. The access key is NOT stored here:
 // each device enters it once.
 const API_URL = 'https://script.google.com/macros/s/AKfycbzOaohsvipdGgOU0B8XpW-FUt5QX0zUqFKXbHaHjSJL-UsUkICoORTf6oFSOw2wH2G9Tw/exec';
-const APP_VERSION = '3.1';
+const APP_VERSION = '3.2';
 
 const KEY_STORE   = 'travellog.key';
 const CACHE_STORE = 'travellog.cache';
@@ -989,6 +1015,7 @@ const ICONS = {
   share:  '<path d="M4 12v7a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7"/><path d="M16 6l-4-4l-4 4M12 2v14"/>',
   building:'<path d="M3 21h18M5 21V7l8-4v18M19 21V11l-6-4"/><path d="M9 9v.01M9 12v.01M9 15v.01M9 18v.01"/>',
   people: '<circle cx="9" cy="7" r="4"/><path d="M3 21v-2a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v2M16 3.13a4 4 0 0 1 0 7.75M21 21v-2a4 4 0 0 0-3-3.85"/>',
+  download:'<path d="M12 3v12M7 10l5 5 5-5M5 21h14"/>',
   car:    '<path d="M5 17h14M5 17a2 2 0 1 1-4 0v-5l2.5-5.5A2 2 0 0 1 5.3 5.5h13.4a2 2 0 0 1 1.8 1l2.5 5.5v5a2 2 0 1 1-4 0"/><circle cx="7" cy="17" r="2"/><circle cx="17" cy="17" r="2"/><path d="M3 12h18"/>',
   calendar:'<path d="M4 7a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z"/><path d="M16 3v4M8 3v4M4 11h16"/>',
   clip:   '<path d="M15 7l-6.5 6.5a1.5 1.5 0 0 0 3 3L18 10a3 3 0 0 0-6-6l-6.5 6.5a4.5 4.5 0 0 0 9 9L21 13"/>'
@@ -1242,7 +1269,8 @@ function init() {
   updatePendingUI();
   openSharedTrip();
   if (notice) toast(notice);
-  refresh().then(ok => { if (ok) { openSharedTrip(); maybeWelcome(); } });
+  refresh().then(ok => { if (ok) { openSharedTrip(); maybeWelcome(); } maybeAskInstall(); });
+  updateInstallMenu();
 }
 
 function bindEvents() {
@@ -1297,6 +1325,10 @@ function bindEvents() {
   $('dr-miles').addEventListener('input', () => { $('dr-err').textContent = ''; });
   $('dr-save').addEventListener('click', saveDrive);
   $('dr-delete').addEventListener('click', deleteDrive);
+  $('am-install').addEventListener('click', () => openInstall(true));
+  $('in-go').addEventListener('click', runInstall);
+  $('in-later').addEventListener('click', () => { store.set(INSTALL_STORE, String(Date.now() + 14 * 86400000)); navBack(); });
+  $('in-never').addEventListener('click', () => { store.set(INSTALL_STORE, 'never'); navBack(); toast('Got it. It\u2019s in the \u22ef menu if you change your mind.'); });
   $('am-rate').addEventListener('click', () => { $('mr-rate').value = state.settings && state.settings.mileageRate !== '' && state.settings.mileageRate != null ? state.settings.mileageRate : ''; $('mr-err').textContent = ''; openSheet('sheet-rate', true); });
   $('mr-save').addEventListener('click', saveRate);
   $('rm-go').addEventListener('click', removePerson);
@@ -1551,6 +1583,7 @@ async function unlock() {
     showList();
     openSharedTrip();
     maybeWelcome();
+    updateInstallMenu(); maybeAskInstall();
   } catch(e) {
     err.textContent = e.kind === 'auth' ? (/turned off/i.test(e.message || '') ? e.message : 'That key isn\u2019t recognized. Check it and try again.') : e.message;
   } finally {
@@ -1878,6 +1911,50 @@ function loadThumbs() {
 function tagList(arr) {
   return arr && arr.length ? '<div class="tags">' + arr.map(x => '<span class="tag">' + esc(x) + '</span>').join('') + '</div>'
                            : '<p class="muted" style="padding:4px 0 2px">None listed.</p>';
+}
+
+// ═══ INSTALL PROMPT ═════════════════════════════════════════════════════════
+// Chrome and Edge (Android, computers) hand over a real install prompt
+// (beforeinstallprompt). iPhones and iPads don't, so they get the three taps.
+// Shown once a few seconds after sign-in, never in a view link, never when the
+// app is already installed; "Not now" waits 14 days, "Don't ask again" stops it.
+const INSTALL_STORE = 'travellog.installAsk';
+let installEvt = null;
+function isStandalone() { return !!((window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || navigator.standalone); }
+function isIOS() { return /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1); }
+function canInstall() { return !isStandalone() && (!!installEvt || isIOS()); }
+function updateInstallMenu() { $('am-install').classList.toggle('hidden', !canInstall()); }
+window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvt = e; updateInstallMenu(); maybeAskInstall(); });
+window.addEventListener('appinstalled', () => { installEvt = null; updateInstallMenu(); if ($('sheet-install').classList.contains('open')) navBack(); toast('Travel Log is installed'); });
+function maybeAskInstall() {
+  if (!canInstall() || isView() || !store.get(KEY_STORE) || !$('view-lock').classList.contains('hidden')) return;
+  const ask = store.get(INSTALL_STORE);
+  if (ask === 'never' || (ask && Date.now() < parseInt(ask, 10))) return;
+  clearTimeout(maybeAskInstall.t);
+  maybeAskInstall.t = setTimeout(() => {
+    if (document.querySelector('.sheet.open, .screen.open') || !canInstall()) return;   // never on top of something else
+    openInstall(false);
+  }, 4000);
+}
+function openInstall(fromMenu) {
+  const native = !!installEvt;
+  $('in-native').classList.toggle('hidden', !native);
+  $('in-ios').classList.toggle('hidden', native);
+  $('in-never').classList.toggle('hidden', !!fromMenu);
+  $('in-later').textContent = fromMenu ? 'Close' : 'Not now';
+  openSheet('sheet-install', !!fromMenu);
+}
+async function runInstall() {
+  if (!installEvt) return;
+  const evt = installEvt;
+  installEvt = null;                      // a prompt can be used once
+  evt.prompt();
+  try {
+    const choice = await evt.userChoice;
+    if (choice && choice.outcome !== 'accepted') store.set(INSTALL_STORE, String(Date.now() + 14 * 86400000));
+  } catch(e) {}
+  updateInstallMenu();
+  if ($('sheet-install').classList.contains('open')) navBack();
 }
 
 // ═══ MILEAGE ════════════════════════════════════════════════════════════════
