@@ -518,6 +518,13 @@ body.desk .next[aria-current="true"] { box-shadow:0 0 0 3px var(--heroacc); }
 .miles { font-family:var(--mono); font-weight:700; font-size:15px; white-space:nowrap; }
 .mtotal-pay { display:block; font-weight:400; font-size:13px; color:var(--muted); }
 
+/* Repeat a drive (3.3) */
+.repeat-panel { margin-top:10px; border:1px solid var(--line); border-radius:12px; padding:12px; background:var(--bg); }
+.day-chips { display:flex; flex-wrap:wrap; gap:8px; margin-bottom:12px; }
+.day-chips label { display:inline-flex; align-items:center; gap:6px; min-height:40px; padding:0 12px; border:2px solid var(--btn-line); border-radius:99px; font-size:14px; font-weight:700; cursor:pointer; background:var(--surf); }
+.day-chips input { width:18px; height:18px; accent-color:var(--acc); }
+.day-chips label.has { opacity:.55; }
+
 /* Install prompt (3.2) */
 .in-head { display:flex; gap:14px; align-items:flex-start; margin-bottom:14px; }
 .in-head img { border-radius:14px; flex-shrink:0; box-shadow:0 2px 8px rgba(0,0,0,.18); }
@@ -888,6 +895,16 @@ body.desk .next[aria-current="true"] { box-shadow:0 0 0 3px var(--heroacc); }
   <div class="field"><label for="dr-vehicle">Vehicle</label><select id="dr-vehicle"><option>Rental car</option><option>Personal car</option><option>Company vehicle</option></select></div>
   <div class="field"><label for="dr-purpose">Purpose (optional)</label><input id="dr-purpose" maxlength="300" placeholder="e.g. Supplies for camera mount"></div>
   <button class="btn" id="dr-save">Save drive</button>
+  <button class="btn-ghost" id="dr-another" style="width:100%;margin-top:10px">Save and add another</button>
+  <div id="dr-repeat-wrap" class="hidden">
+    <button class="btn-ghost" id="dr-repeat" style="width:100%;margin-top:10px" aria-expanded="false" aria-controls="dr-repeat-panel">Repeat on other days</button>
+    <div id="dr-repeat-panel" class="repeat-panel hidden">
+      <p class="muted" id="dr-repeat-note" style="font-size:14px;margin-bottom:8px"></p>
+      <div class="day-chips" id="dr-days" role="group" aria-label="Days to copy this drive to"></div>
+      <div class="field hidden" id="dr-day-pick"><label for="dr-day-input">Date</label><input id="dr-day-input" type="date"></div>
+      <button class="btn" id="dr-repeat-go" disabled>Copy to 0 days</button>
+    </div>
+  </div>
   <button class="btn-danger hidden" id="dr-delete" style="width:100%;margin-top:10px">Delete drive</button>
   <div class="err" id="dr-err" aria-live="polite"></div>
 </div>
@@ -978,7 +995,7 @@ body.desk .next[aria-current="true"] { box-shadow:0 0 0 3px var(--heroacc); }
 // The Apps Script web app this app talks to. The access key is NOT stored here:
 // each device enters it once.
 const API_URL = 'https://script.google.com/macros/s/AKfycbzOaohsvipdGgOU0B8XpW-FUt5QX0zUqFKXbHaHjSJL-UsUkICoORTf6oFSOw2wH2G9Tw/exec';
-const APP_VERSION = '3.2';
+const APP_VERSION = '3.3';
 
 const KEY_STORE   = 'travellog.key';
 const CACHE_STORE = 'travellog.cache';
@@ -1323,7 +1340,12 @@ function bindEvents() {
   $('dr-lookup').addEventListener('click', lookupMiles);
   ['dr-odo-start','dr-odo-end'].forEach(id => $(id).addEventListener('input', odoChanged));
   $('dr-miles').addEventListener('input', () => { $('dr-err').textContent = ''; });
-  $('dr-save').addEventListener('click', saveDrive);
+  $('dr-save').addEventListener('click', () => saveDrive(false));
+  $('dr-another').addEventListener('click', () => saveDrive(true));
+  $('dr-repeat').addEventListener('click', toggleRepeat);
+  $('dr-days').addEventListener('change', updateRepeatBtn);
+  $('dr-day-input').addEventListener('input', updateRepeatBtn);
+  $('dr-repeat-go').addEventListener('click', repeatDrive);
   $('dr-delete').addEventListener('click', deleteDrive);
   $('am-install').addEventListener('click', () => openInstall(true));
   $('in-go').addEventListener('click', runInstall);
@@ -2029,9 +2051,18 @@ function odoChanged() {
   $('dr-err').textContent = '';
 }
 function openDriveSheet(driveId) {
-  const t = findTrip(state.tripId); if (!t) return;
+  if (!fillDriveSheet(driveId)) return;
+  openSheet('sheet-drive');
+}
+// Fills the drive sheet: an existing drive to edit, or a fresh one that
+// continues from the trip's last drive. Returns false if no trip is open.
+function fillDriveSheet(driveId, keep) {
+  const t = findTrip(state.tripId); if (!t) return false;
   const d = typeof driveId === 'string' ? (state.drives || []).find(x => x.id === driveId) : null;
   editingDrive = d || null; lookedUp = null;
+  $('dr-another').classList.toggle('hidden', !!d);
+  $('dr-repeat-wrap').classList.toggle('hidden', !d);
+  $('dr-repeat-panel').classList.add('hidden'); $('dr-repeat').setAttribute('aria-expanded', 'false'); $('dr-repeat').textContent = 'Repeat on other days';
   $('dr-title').textContent = d ? 'Edit drive' : 'Add drive';
   $('dr-trip').textContent = idLabel(t.id);
   const prev = tripDrives(t.id).filter(x => x.method === 'route').pop();
@@ -2049,7 +2080,15 @@ function openDriveSheet(driveId) {
   $('dr-delete').classList.toggle('hidden', !d); $('dr-delete').classList.remove('confirm'); $('dr-delete').textContent = 'Delete drive';
   $('dr-err').textContent = '';
   setDriveMethod(d ? d.method : 'route');
-  openSheet('sheet-drive');
+  if (!d && keep) {
+    // "Save and add another": same day, vehicle and method; start where the last one ended.
+    $('dr-date').value = keep.date || $('dr-date').value;
+    $('dr-vehicle').value = keep.vehicle || $('dr-vehicle').value;
+    setDriveMethod(keep.method === 'odometer' ? 'odometer' : keep.method === 'miles' ? 'miles' : 'route');
+    if (keep.method === 'odometer' && keep.odoEnd != null) { $('dr-odo-start').value = keep.odoEnd; $('dr-odo-end').value = ''; odoChanged(); }
+    if (keep.method === 'route') $('dr-from').value = keep.to || '';
+  }
+  return true;
 }
 async function lookupMiles() {
   const from = $('dr-from').value.trim(), to = $('dr-to').value.trim(), btn = $('dr-lookup');
@@ -2070,8 +2109,8 @@ async function lookupMiles() {
     btn.disabled = false; btn.textContent = 'Look up miles';
   }
 }
-async function saveDrive() {
-  const btn = $('dr-save'); if (btn.disabled) return;
+async function saveDrive(another) {
+  const btn = another ? $('dr-another') : $('dr-save'); if ($('dr-save').disabled || $('dr-another').disabled) return;
   const m = driveMethod, miles = parseFloat($('dr-miles').value);
   if (m === 'odometer') {
     const a = parseFloat($('dr-odo-start').value), b = parseFloat($('dr-odo-end').value);
@@ -2086,7 +2125,7 @@ async function saveDrive() {
               odoStart: m === 'odometer' ? parseFloat($('dr-odo-start').value) : null, odoEnd: m === 'odometer' ? parseFloat($('dr-odo-end').value) : null,
               miles: Math.round(miles * 10) / 10, purpose: $('dr-purpose').value.trim() };
   const label = btn.textContent;
-  btn.disabled = true; btn.innerHTML = '<span class="spinner"></span>Saving…';
+  $('dr-save').disabled = true; $('dr-another').disabled = true; btn.innerHTML = '<span class="spinner"></span>Saving…';
   try {
     let res;
     if (editingDrive) {
@@ -2099,12 +2138,85 @@ async function saveDrive() {
       if (!res.queued && res.id) d.id = res.id;
       state.drives = (state.drives || []).concat(d);
     }
-    saveCache(); navBack(); rerender();
-    toast(res.queued ? QUEUED_MSG : editingDrive ? 'Drive updated' : 'Drive saved: ' + fmtMiles(d.miles));
+    saveCache(); rerender();
+    const msg = res.queued ? QUEUED_MSG : editingDrive ? 'Drive updated' : 'Drive saved: ' + fmtMiles(d.miles);
+    if (another) {
+      fillDriveSheet(null, d);
+      $('sheet-drive').scrollTop = 0;
+      toast(msg + (res.queued ? '' : '. Add the next one.'));
+      setTimeout(() => (d.method === 'route' ? $('dr-to') : d.method === 'odometer' ? $('dr-odo-end') : $('dr-miles')).focus(), 60);
+    } else {
+      navBack();
+      toast(msg);
+    }
   } catch(e) {
     handleErr(e, 'dr-err');
   } finally {
-    btn.disabled = false; btn.textContent = label;
+    $('dr-save').disabled = false; $('dr-another').disabled = false; btn.textContent = label;
+  }
+}
+
+// ── Repeat a drive on other days ─────────────────────────────────────────────
+// The trip's days (up to 31), each a checkbox; days that already have the
+// same drive are dimmed. No trip dates: pick one date.
+function tripDays(t) {
+  const out = []; if (!t.dateStart) return out;
+  const d = parseDay(t.dateStart), end = parseDay(t.dateEnd || t.dateStart);
+  for (let n = 0; d <= end && n < 31; n++) { out.push(d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate())); d.setDate(d.getDate() + 1); }
+  return out;
+}
+function sameDrive(a, b) { return a.method === b.method && a.from === b.from && a.to === b.to && (a.stops || []).join('|') === (b.stops || []).join('|') && !!a.roundTrip === !!b.roundTrip && a.miles === b.miles; }
+function toggleRepeat() {
+  const panel = $('dr-repeat-panel'), open = panel.classList.contains('hidden');
+  panel.classList.toggle('hidden', !open);
+  $('dr-repeat').setAttribute('aria-expanded', String(open));
+  $('dr-repeat').textContent = open ? 'Hide repeat' : 'Repeat on other days';
+  if (!open) return;
+  const t = findTrip(state.tripId), d = editingDrive; if (!t || !d) return;
+  const days = tripDays(t).filter(x => x !== d.date);
+  const others = tripDrives(t.id).filter(x => x !== d);
+  $('dr-repeat-note').textContent = days.length ? 'Copy \u201c' + driveTitle(d) + '\u201d (' + fmtMiles(d.miles || 0) + ') to:' + (d.method === 'odometer' ? ' Copies keep the miles, not the odometer readings.' : '')
+                                                : 'This trip has no other dates. Pick a day to copy it to.';
+  $('dr-days').innerHTML = days.map(x => {
+    const has = others.some(o => o.date === x && sameDrive(o, d));
+    const dt = parseDay(x), lab = dt.toLocaleDateString('en-US', { weekday:'short', month:'short', day:'numeric' });
+    return '<label' + (has ? ' class="has" title="Already has this drive"' : '') + '><input type="checkbox" value="' + x + '">' + esc(lab) + (has ? ' \u2713' : '') + '</label>';
+  }).join('');
+  $('dr-day-pick').classList.toggle('hidden', days.length > 0);
+  $('dr-day-input').value = '';
+  updateRepeatBtn();
+}
+function repeatDates() {
+  const picked = Array.from(document.querySelectorAll('#dr-days input:checked')).map(i => i.value);
+  if (!$('dr-day-pick').classList.contains('hidden') && $('dr-day-input').value) picked.push($('dr-day-input').value);
+  return picked;
+}
+function updateRepeatBtn() {
+  const n = repeatDates().length;
+  $('dr-repeat-go').disabled = !n;
+  $('dr-repeat-go').textContent = 'Copy to ' + n + ' day' + (n === 1 ? '' : 's');
+}
+async function repeatDrive() {
+  const src = editingDrive, dates = repeatDates(), btn = $('dr-repeat-go');
+  if (!src || !dates.length || btn.disabled) return;
+  btn.disabled = true; btn.innerHTML = '<span class="spinner"></span>Copying…';
+  let made = 0, queued = false;
+  try {
+    for (const date of dates) {
+      const copy = { tripId: src.tripId, date, vehicle: src.vehicle, method: src.method === 'odometer' ? 'miles' : src.method,
+                     from: src.from || '', stops: (src.stops || []).slice(), to: src.to || '', roundTrip: !!src.roundTrip,
+                     odoStart: null, odoEnd: null, miles: src.miles || 0, purpose: src.purpose || '', id: tmpId('tmpd-') };
+      const res = await send('saveDrive', { drive: copy }, { tmp: copy.id, label: 'Repeat drive' });
+      if (res.queued) queued = true; else if (res.id) copy.id = res.id;
+      state.drives = (state.drives || []).concat(copy);
+      made++;
+    }
+    saveCache(); navBack(); rerender();
+    toast(queued ? QUEUED_MSG : 'Copied to ' + made + ' day' + (made === 1 ? '' : 's'));
+  } catch(e) {
+    if (made) { saveCache(); rerender(); }
+    handleErr(e, 'dr-err');
+    updateRepeatBtn();
   }
 }
 async function deleteDrive() {
