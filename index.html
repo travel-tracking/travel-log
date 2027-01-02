@@ -505,6 +505,19 @@ body.desk .next[aria-current="true"] { box-shadow:0 0 0 3px var(--heroacc); }
 .report .rp-notes { margin-top:16px; border:1px solid #D5DCE3; border-radius:6px; padding:10px 12px; white-space:pre-line; }
 .report .rp-notes b { display:block; font-size:12px; color:#3F4B57; margin-bottom:2px; }
 
+/* Mileage (3.1) */
+.label-like { display:block; font-size:15px; font-weight:700; color:var(--muted); margin-bottom:6px; }
+.seg3 { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:4px; background:var(--bg); border:1px solid var(--line); border-radius:12px; padding:4px; }
+.seg3 button { min-height:42px; border-radius:9px; font-size:15px; color:var(--muted); }
+.seg3 button[aria-checked="true"] { background:var(--acc); color:var(--onacc); font-weight:700; }
+.dr-row { display:flex; justify-content:space-between; align-items:center; gap:10px; margin-top:-4px; }
+.stop-row { display:flex; gap:8px; align-items:flex-end; }
+.stop-row .field { flex:1; }
+.stop-row .icon-btn { margin-bottom:14px; }
+#dr-found.found { color:var(--ink); }
+.miles { font-family:var(--mono); font-weight:700; font-size:15px; white-space:nowrap; }
+.mtotal-pay { display:block; font-weight:400; font-size:13px; color:var(--muted); }
+
 /* Lock */
 .lock { display:flex; flex-direction:column; justify-content:center; min-height:100vh; min-height:100dvh; padding:calc(var(--safe-t) + 24px) 24px calc(var(--safe-b) + 24px); }
 .lock img { border-radius:18px; margin-bottom:18px; }
@@ -653,6 +666,7 @@ body.desk .next[aria-current="true"] { box-shadow:0 0 0 3px var(--heroacc); }
   </div>
   <p class="muted" style="font-size:13px;margin-bottom:6px">Auto follows your phone's light or dark setting.</p>
   <button class="menu-item owner-only multi-only" id="am-companies"><span data-ic="building"></span>My companies</button>
+  <button class="menu-item owner-only multi-only" id="am-rate"><span data-ic="car"></span>Mileage rate</button>
   <button class="menu-item owner-only admin-only" id="am-people"><span data-ic="people"></span>People</button>
   <button class="menu-item owner-only" id="am-share"><span data-ic="share"></span>Share a view link</button>
   <button class="menu-item" id="am-refresh"><span data-ic="refresh"></span>Refresh now</button>
@@ -834,6 +848,51 @@ body.desk .next[aria-current="true"] { box-shadow:0 0 0 3px var(--heroacc); }
   </div>
 </div>
 
+<!-- ═══ SHEET: add / edit a drive (mileage) ═══════════════════════════════ -->
+<div class="sheet" id="sheet-drive" role="dialog" aria-modal="true" aria-labelledby="dr-title">
+  <div class="grab"></div>
+  <div class="sheet-head"><h2 id="dr-title">Add drive</h2><span class="mono" id="dr-trip"></span></div>
+  <div class="field"><span class="label-like" id="dr-method-label">How do you want to count it?</span>
+    <div class="seg3" role="radiogroup" aria-labelledby="dr-method-label">
+      <button type="button" role="radio" data-method="route">Look up route</button>
+      <button type="button" role="radio" data-method="odometer">Odometer</button>
+      <button type="button" role="radio" data-method="miles">Just miles</button>
+    </div>
+  </div>
+  <div id="dr-route">
+    <div class="field"><label for="dr-from">From</label><input id="dr-from" autocomplete="off" placeholder="Hotel, address or place"></div>
+    <div id="dr-stops"></div>
+    <div class="field"><label for="dr-to">To</label><input id="dr-to" autocomplete="off" placeholder="Job site, address or place"></div>
+    <div class="dr-row"><button type="button" class="link-btn" id="dr-add-stop">+ Add a stop</button>
+      <label class="check" style="margin:0"><input type="checkbox" id="dr-round"> Round trip</label></div>
+    <button type="button" class="btn-ghost" id="dr-lookup" style="width:100%;margin-top:8px">Look up miles</button>
+    <p class="muted" id="dr-found" aria-live="polite" style="font-size:13px;margin-top:8px"></p>
+  </div>
+  <div id="dr-odo" class="grid2">
+    <div class="field"><label for="dr-odo-start">Odometer start</label><input id="dr-odo-start" class="mono" type="number" inputmode="decimal" min="0" step="0.1"></div>
+    <div class="field"><label for="dr-odo-end">Odometer end</label><input id="dr-odo-end" class="mono" type="number" inputmode="decimal" min="0" step="0.1"></div>
+  </div>
+  <div class="grid2">
+    <div class="field"><label for="dr-miles">Miles</label><input id="dr-miles" class="mono" type="number" inputmode="decimal" min="0" step="0.1" placeholder="0.0"></div>
+    <div class="field"><label for="dr-date">Date</label><input id="dr-date" type="date"></div>
+  </div>
+  <div class="field"><label for="dr-vehicle">Vehicle</label><select id="dr-vehicle"><option>Rental car</option><option>Personal car</option><option>Company vehicle</option></select></div>
+  <div class="field"><label for="dr-purpose">Purpose (optional)</label><input id="dr-purpose" maxlength="300" placeholder="e.g. Supplies for camera mount"></div>
+  <button class="btn" id="dr-save">Save drive</button>
+  <button class="btn-danger hidden" id="dr-delete" style="width:100%;margin-top:10px">Delete drive</button>
+  <div class="err" id="dr-err" aria-live="polite"></div>
+</div>
+
+<!-- ═══ SHEET: mileage rate ════════════════════════════════════════════════ -->
+<div class="sheet" id="sheet-rate" role="dialog" aria-modal="true" aria-labelledby="mr-title">
+  <div class="grab"></div>
+  <div class="sheet-head"><h2 id="mr-title">Mileage rate</h2></div>
+  <p class="muted" style="font-size:14px;line-height:1.5;margin-bottom:12px">What you're paid per mile for driving your own car. Personal-car miles then show as a dollar amount on expense reports. Leave it blank to track miles only.</p>
+  <div class="field"><label for="mr-rate">Dollars per mile</label><input id="mr-rate" class="mono" type="number" inputmode="decimal" min="0" max="10" step="0.001" placeholder="e.g. 0.70"></div>
+  <button class="btn" id="mr-save">Save rate</button>
+  <div class="err" id="mr-err" aria-live="polite"></div>
+</div>
+
 <!-- ═══ SHEET: remove a person (owner only) ════════════════════════════════ -->
 <div class="sheet" id="sheet-remove" role="dialog" aria-modal="true" aria-labelledby="rm-title">
   <div class="grab"></div>
@@ -893,7 +952,7 @@ body.desk .next[aria-current="true"] { box-shadow:0 0 0 3px var(--heroacc); }
 // The Apps Script web app this app talks to. The access key is NOT stored here:
 // each device enters it once.
 const API_URL = 'https://script.google.com/macros/s/AKfycbzOaohsvipdGgOU0B8XpW-FUt5QX0zUqFKXbHaHjSJL-UsUkICoORTf6oFSOw2wH2G9Tw/exec';
-const APP_VERSION = '3.0';
+const APP_VERSION = '3.1';
 
 const KEY_STORE   = 'travellog.key';
 const CACHE_STORE = 'travellog.cache';
@@ -930,6 +989,7 @@ const ICONS = {
   share:  '<path d="M4 12v7a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7"/><path d="M16 6l-4-4l-4 4M12 2v14"/>',
   building:'<path d="M3 21h18M5 21V7l8-4v18M19 21V11l-6-4"/><path d="M9 9v.01M9 12v.01M9 15v.01M9 18v.01"/>',
   people: '<circle cx="9" cy="7" r="4"/><path d="M3 21v-2a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v2M16 3.13a4 4 0 0 1 0 7.75M21 21v-2a4 4 0 0 0-3-3.85"/>',
+  car:    '<path d="M5 17h14M5 17a2 2 0 1 1-4 0v-5l2.5-5.5A2 2 0 0 1 5.3 5.5h13.4a2 2 0 0 1 1.8 1l2.5 5.5v5a2 2 0 1 1-4 0"/><circle cx="7" cy="17" r="2"/><circle cx="17" cy="17" r="2"/><path d="M3 12h18"/>',
   calendar:'<path d="M4 7a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z"/><path d="M16 3v4M8 3v4M4 11h16"/>',
   clip:   '<path d="M15 7l-6.5 6.5a1.5 1.5 0 0 0 3 3L18 10a3 3 0 0 0-6-6l-6.5 6.5a4.5 4.5 0 0 0 9 9L21 13"/>'
 };
@@ -945,7 +1005,7 @@ const store = {
 };
 
 function saveCache() {
-  store.set(CACHE_STORE, JSON.stringify({ trips:state.trips, costs:state.costs, companies:state.companies, access:state.access, savedAt:state.lastSync }));
+  store.set(CACHE_STORE, JSON.stringify({ trips:state.trips, costs:state.costs, drives:state.drives, settings:state.settings, companies:state.companies, access:state.access, savedAt:state.lastSync }));
 }
 function loadCache() {
   try { const c = JSON.parse(store.get(CACHE_STORE) || 'null'); return c && Array.isArray(c.trips) ? c : null; }
@@ -954,6 +1014,8 @@ function loadCache() {
 function applyData(d, fromCache) {
   state.trips = Array.isArray(d.trips) ? d.trips : [];
   state.costs = Array.isArray(d.costs) ? d.costs : [];
+  state.drives = Array.isArray(d.drives) ? d.drives : [];
+  state.settings = d.settings && typeof d.settings === 'object' ? d.settings : { mileageRate: '' };
   state.companies = normalizeCompanies(d.companies);
   state.access = d.access && typeof d.access === 'object' ? d.access : { role: 'full' };
   if (state.access.role !== 'view') state.access.role = 'full';
@@ -1224,6 +1286,19 @@ function bindEvents() {
   $('mk-make').addEventListener('click', () => { $('mk-key').value = makeKey(); $('mk-err').textContent = ''; });
   $('mk-save').addEventListener('click', saveMyKey);
   $('rm-cancel').addEventListener('click', navBack);
+  document.querySelectorAll('#sheet-drive [data-method]').forEach(b => b.addEventListener('click', () => setDriveMethod(b.dataset.method)));
+  $('dr-add-stop').addEventListener('click', () => addStopField(''));
+  $('dr-stops').addEventListener('click', e => { const b = e.target.closest('[data-rm-stop]'); if (b) { b.closest('.stop-row').remove(); routeChanged(); } });
+  ['dr-from','dr-to'].forEach(id => $(id).addEventListener('input', routeChanged));
+  $('dr-stops').addEventListener('input', routeChanged);
+  $('dr-round').addEventListener('change', routeChanged);
+  $('dr-lookup').addEventListener('click', lookupMiles);
+  ['dr-odo-start','dr-odo-end'].forEach(id => $(id).addEventListener('input', odoChanged));
+  $('dr-miles').addEventListener('input', () => { $('dr-err').textContent = ''; });
+  $('dr-save').addEventListener('click', saveDrive);
+  $('dr-delete').addEventListener('click', deleteDrive);
+  $('am-rate').addEventListener('click', () => { $('mr-rate').value = state.settings && state.settings.mileageRate !== '' && state.settings.mileageRate != null ? state.settings.mileageRate : ''; $('mr-err').textContent = ''; openSheet('sheet-rate', true); });
+  $('mr-save').addEventListener('click', saveRate);
   $('rm-go').addEventListener('click', removePerson);
   $('mk-key').addEventListener('keydown', e => { if (e.key === 'Enter') saveMyKey(); });
   document.querySelectorAll('[data-theme-choice]').forEach(b => b.addEventListener('click', () => {
@@ -1277,6 +1352,8 @@ function bindEvents() {
     else if (act === 'edit-cost') { if (!isView() && el.dataset.cost) openCostSheet(el.dataset.cost); }
     else if (act === 'share') openShareSheet();
     else if (act === 'new-trip') openForm('add');
+    else if (act === 'add-drive') openDriveSheet();
+    else if (act === 'edit-drive') { if (!isView() && el.dataset.drive) openDriveSheet(el.dataset.drive); }
   });
 
   $('tm-edit').addEventListener('click', () => openForm('edit', true));
@@ -1691,7 +1768,8 @@ function renderTrip() {
     '<div class="fact"><b>' + esc(shortRange(t)) + '</b><small>Dates</small></div>' +
     '<div class="fact"><b>' + (days ? days + ' day' + (days > 1 ? 's' : '') : '—') + '</b><small>On site</small></div>' +
     '<div class="fact"><b class="mono" style="color:var(--cost)">' + moneyShort(total) + '</b><small>Spent</small></div>' +
-    '<div class="fact desk-only"><b>' + receipts.length + '</b><small>Receipts</small></div></div>';
+    (tripMiles(t.id) ? '<div class="fact desk-only"><b class="mono">' + fmtMiles(tripMiles(t.id)) + '</b><small>Driven</small></div>'
+                     : '<div class="fact desk-only"><b>' + receipts.length + '</b><small>Receipts</small></div>') + '</div>';
 
   // Two columns on desktop; on a phone these wrappers stack.
   h += '<div class="tcols"><div class="tcol">';
@@ -1714,7 +1792,9 @@ function renderTrip() {
     h += '<p class="muted empty-line">No costs logged yet.</p>';
   }
   if (t.expenseNotes) h += '<div class="expnotes"><b>Expense notes</b><p>' + esc(t.expenseNotes) + '</p></div>';
-  h += '</section></div><div class="tcol">';
+  h += '</section>';
+  h += mileageHTML(t);
+  h += '</div><div class="tcol">';
 
   h += '<section class="sec" aria-label="Receipts" data-drop="receipt"><div class="sec-head"><h2 class="sh">Receipts' + count(receipts.length) + '</h2><span class="drop-hint">Drop a receipt here</span><button class="add" data-act="add-receipt">+ Add</button></div>';
   h += receipts.length ? receipts.map((id, i) => {
@@ -1800,6 +1880,187 @@ function tagList(arr) {
                            : '<p class="muted" style="padding:4px 0 2px">None listed.</p>';
 }
 
+// ═══ MILEAGE ════════════════════════════════════════════════════════════════
+// Drives on a trip: looked up with Google Maps (server-side, needs a
+// connection), from odometer readings, or typed. Saving works offline.
+function tripDrives(id) { return (state.drives || []).filter(d => d.tripId === id).sort((a, b) => (a.date || '').localeCompare(b.date || '')); }
+function tripMiles(id) { return tripDrives(id).reduce((s, d) => s + (d.miles || 0), 0); }
+function fmtMiles(n) { return (Math.round(n * 10) / 10).toLocaleString('en-US', { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + ' mi'; }
+function fmtOdo(n) { return n === null || n === undefined || n === '' ? '?' : Number(n).toLocaleString('en-US', { maximumFractionDigits: 1 }); }
+function placeName(s) { return String(s || '').split(',')[0].trim(); }
+function driveTitle(d) {
+  if (d.method === 'route' && (d.from || d.to)) {
+    return [d.from].concat(d.stops || [], [d.to]).map(placeName).filter(Boolean).join(' \u2192 ') + (d.roundTrip ? ', round trip' : '');
+  }
+  return d.purpose || (d.method === 'odometer' ? 'Odometer reading' : 'Drive');
+}
+function driveDetail(d) {
+  const bits = [d.vehicle || 'Rental car'];
+  if (d.method === 'route') bits.push('looked up' + ((d.stops || []).length ? ', ' + d.stops.length + ' stop' + (d.stops.length > 1 ? 's' : '') : ''));
+  else if (d.method === 'odometer') bits.push('odometer ' + fmtOdo(d.odoStart) + ' \u2192 ' + fmtOdo(d.odoEnd));
+  else bits.push('entered');
+  return bits.join(', ');
+}
+// Pay for personal-car miles, when a rate is set. null otherwise.
+function mileagePay(drives) {
+  const rate = state.settings && state.settings.mileageRate !== '' && state.settings.mileageRate != null ? parseFloat(state.settings.mileageRate) : NaN;
+  if (!(rate > 0)) return null;
+  const miles = drives.filter(d => d.vehicle === 'Personal car').reduce((s, d) => s + (d.miles || 0), 0);
+  return miles ? { miles, rate, amount: Math.round(miles * rate * 100) / 100 } : null;
+}
+function mileageHTML(t) {
+  const drives = tripDrives(t.id);
+  let h = '<section class="sec ledger" aria-label="Mileage"><div class="sec-head"><h2 class="sh">Mileage' + (drives.length ? '<span class="n">' + drives.length + '</span>' : '') + '</h2>' +
+    '<button class="add owner-only" data-act="add-drive">+ Add drive</button></div>';
+  if (!drives.length) return h + '<p class="muted empty-line">No drives logged.</p></section>';
+  h += drives.map(d => '<div class="line"><button class="line-main" data-act="edit-drive" data-drive="' + esc(d.id) + '"' + (isView() ? ' disabled' : ' aria-label="Edit drive: ' + esc(driveTitle(d)) + ', ' + fmtMiles(d.miles || 0) + '"') + '>' +
+    '<span class="ld">' + esc(fmtShort(d.date) || 'No date') + '</span>' +
+    '<span class="grow">' + esc(driveTitle(d)) + '<small>' + esc(driveDetail(d)) + '</small>' +
+      (d.purpose && (d.method === 'route') ? '<small class="cnote">' + esc(d.purpose) + '</small>' : '') + '</span>' +
+    '<span class="miles">' + fmtMiles(d.miles || 0) + '</span></button></div>').join('');
+  const pay = mileagePay(drives);
+  h += '<div class="ltotal"><span>Total' + (pay ? '<span class="mtotal-pay">Personal car ' + fmtMiles(pay.miles) + ' \u00d7 ' + money(pay.rate) + ' = ' + money(pay.amount) + '</span>' : '') + '</span><span class="mono" style="color:var(--ink)">' + fmtMiles(tripMiles(t.id)) + '</span></div>';
+  return h + '</section>';
+}
+
+let editingDrive = null, driveMethod = 'route', lookedUp = null;
+function setDriveMethod(m) {
+  driveMethod = m;
+  document.querySelectorAll('#sheet-drive [data-method]').forEach(b => b.setAttribute('aria-checked', String(b.dataset.method === m)));
+  $('dr-route').classList.toggle('hidden', m !== 'route');
+  $('dr-odo').classList.toggle('hidden', m !== 'odometer');
+  $('dr-miles').readOnly = m === 'odometer';
+  if (m === 'odometer') odoChanged();
+  $('dr-err').textContent = '';
+}
+function addStopField(val) {
+  if ($('dr-stops').children.length >= 8) { toast('Up to 8 stops.'); return; }
+  const n = $('dr-stops').children.length + 1, id = 'dr-stop-' + Date.now() + n;
+  const row = document.createElement('div'); row.className = 'stop-row';
+  row.innerHTML = '<div class="field"><label for="' + id + '">Stop</label><input id="' + id + '" class="dr-stop" autocomplete="off" placeholder="Stop along the way"></div>' +
+    '<button type="button" class="icon-btn" data-rm-stop aria-label="Remove stop">' + ic('close') + '</button>';
+  $('dr-stops').appendChild(row);
+  row.querySelector('input').value = val || '';
+  if (!val) row.querySelector('input').focus();
+  routeChanged();
+}
+function driveStops() { return Array.from(document.querySelectorAll('#dr-stops .dr-stop')).map(i => i.value.trim()).filter(Boolean); }
+function routeChanged() { if (lookedUp) { lookedUp = null; $('dr-found').textContent = 'Route changed. Look up the miles again, or type them.'; $('dr-found').classList.remove('found'); } }
+function odoChanged() {
+  const a = parseFloat($('dr-odo-start').value), b = parseFloat($('dr-odo-end').value);
+  $('dr-miles').value = a >= 0 && b >= a ? (Math.round((b - a) * 10) / 10).toFixed(1) : '';
+  $('dr-err').textContent = '';
+}
+function openDriveSheet(driveId) {
+  const t = findTrip(state.tripId); if (!t) return;
+  const d = typeof driveId === 'string' ? (state.drives || []).find(x => x.id === driveId) : null;
+  editingDrive = d || null; lookedUp = null;
+  $('dr-title').textContent = d ? 'Edit drive' : 'Add drive';
+  $('dr-trip').textContent = idLabel(t.id);
+  const prev = tripDrives(t.id).filter(x => x.method === 'route').pop();
+  $('dr-from').value = d ? (d.from || '') : (prev ? prev.to : '');
+  $('dr-to').value = d ? (d.to || '') : '';
+  $('dr-stops').innerHTML = ''; (d ? d.stops || [] : []).forEach(addStopField);
+  $('dr-round').checked = !!(d && d.roundTrip);
+  $('dr-odo-start').value = d && d.odoStart != null ? d.odoStart : ''; $('dr-odo-end').value = d && d.odoEnd != null ? d.odoEnd : '';
+  $('dr-miles').value = d ? (d.miles || 0).toFixed(1) : '';
+  const inTrip = today() >= (t.dateStart || '') && today() <= (t.dateEnd || t.dateStart || '');
+  $('dr-date').value = d ? (d.date || '') : (inTrip || !t.dateStart ? today() : t.dateStart);
+  $('dr-vehicle').value = d ? (d.vehicle || 'Rental car') : ((tripDrives(t.id).slice(-1)[0] || {}).vehicle || 'Rental car');
+  $('dr-purpose').value = d ? (d.purpose || '') : '';
+  $('dr-found').textContent = d && d.method === 'route' ? 'Looked up earlier. Change the route to look it up again.' : ''; $('dr-found').classList.remove('found');
+  $('dr-delete').classList.toggle('hidden', !d); $('dr-delete').classList.remove('confirm'); $('dr-delete').textContent = 'Delete drive';
+  $('dr-err').textContent = '';
+  setDriveMethod(d ? d.method : 'route');
+  openSheet('sheet-drive');
+}
+async function lookupMiles() {
+  const from = $('dr-from').value.trim(), to = $('dr-to').value.trim(), btn = $('dr-lookup');
+  if (!from || !to) { $('dr-err').textContent = 'Enter where you started and where you went.'; return; }
+  btn.disabled = true; btn.innerHTML = '<span class="spinner"></span>Looking up…'; $('dr-err').textContent = '';
+  try {
+    const r = await api('routeMiles', { from, to, stops: driveStops(), roundTrip: $('dr-round').checked });
+    lookedUp = r;
+    $('dr-miles').value = r.miles.toFixed(1);
+    const n = driveStops().length;
+    $('dr-found').textContent = fmtMiles(r.miles) + ' by car' + ($('dr-round').checked ? ', there and back' : '') + (n ? ' with ' + n + ' stop' + (n > 1 ? 's' : '') : '') +
+      ', from Google Maps. Change it if you went another way.';
+    $('dr-found').classList.add('found');
+  } catch(e) {
+    if (e.kind === 'network') $('dr-err').textContent = 'Looking up a route needs a connection. Type the miles, or use the odometer.';
+    else handleErr(e, 'dr-err');
+  } finally {
+    btn.disabled = false; btn.textContent = 'Look up miles';
+  }
+}
+async function saveDrive() {
+  const btn = $('dr-save'); if (btn.disabled) return;
+  const m = driveMethod, miles = parseFloat($('dr-miles').value);
+  if (m === 'odometer') {
+    const a = parseFloat($('dr-odo-start').value), b = parseFloat($('dr-odo-end').value);
+    if (!(a >= 0) || !(b >= 0)) { $('dr-err').textContent = 'Enter both odometer readings.'; return; }
+    if (b < a) { $('dr-err').textContent = 'The end reading is lower than the start.'; return; }
+  }
+  if (!(miles >= 0) || $('dr-miles').value === '') { $('dr-err').textContent = m === 'route' ? 'Look up the miles, or type them.' : 'Enter the miles driven.'; return; }
+  if (m === 'route' && (!$('dr-from').value.trim() || !$('dr-to').value.trim())) { $('dr-err').textContent = 'Enter where you started and where you went.'; return; }
+  const d = { tripId: state.tripId, date: $('dr-date').value, vehicle: $('dr-vehicle').value, method: m,
+              from: m === 'route' ? $('dr-from').value.trim() : '', stops: m === 'route' ? driveStops() : [], to: m === 'route' ? $('dr-to').value.trim() : '',
+              roundTrip: m === 'route' && $('dr-round').checked,
+              odoStart: m === 'odometer' ? parseFloat($('dr-odo-start').value) : null, odoEnd: m === 'odometer' ? parseFloat($('dr-odo-end').value) : null,
+              miles: Math.round(miles * 10) / 10, purpose: $('dr-purpose').value.trim() };
+  const label = btn.textContent;
+  btn.disabled = true; btn.innerHTML = '<span class="spinner"></span>Saving…';
+  try {
+    let res;
+    if (editingDrive) {
+      d.id = editingDrive.id;
+      res = await send('updateDrive', { drive: d }, { label: 'Edit drive' });
+      Object.assign(editingDrive, d);
+    } else {
+      d.id = tmpId('tmpd-');
+      res = await send('saveDrive', { drive: d }, { tmp: d.id, label: 'New drive' });
+      if (!res.queued && res.id) d.id = res.id;
+      state.drives = (state.drives || []).concat(d);
+    }
+    saveCache(); navBack(); rerender();
+    toast(res.queued ? QUEUED_MSG : editingDrive ? 'Drive updated' : 'Drive saved: ' + fmtMiles(d.miles));
+  } catch(e) {
+    handleErr(e, 'dr-err');
+  } finally {
+    btn.disabled = false; btn.textContent = label;
+  }
+}
+async function deleteDrive() {
+  const d = editingDrive, btn = $('dr-delete'); if (!d || btn.disabled) return;
+  if (!btn.classList.contains('confirm')) { btn.classList.add('confirm'); btn.textContent = 'Tap again to delete'; return; }
+  btn.disabled = true; btn.innerHTML = '<span class="spinner"></span>Deleting…';
+  try {
+    const res = await send('deleteDrive', { id: d.id }, { label: 'Delete drive' });
+    state.drives = (state.drives || []).filter(x => x !== d);
+    saveCache(); navBack(); rerender();
+    toast(res.queued ? QUEUED_MSG : 'Drive deleted');
+  } catch(e) {
+    handleErr(e, 'dr-err');
+  } finally {
+    btn.disabled = false; btn.classList.remove('confirm'); btn.textContent = 'Delete drive';
+  }
+}
+async function saveRate() {
+  const v = $('mr-rate').value.trim(), btn = $('mr-save');
+  if (v !== '' && !(parseFloat(v) >= 0 && parseFloat(v) <= 10)) { $('mr-err').textContent = 'Enter dollars per mile, like 0.70, or leave it blank.'; return; }
+  btn.disabled = true; btn.innerHTML = '<span class="spinner"></span>Saving…';
+  try {
+    const res = await api('saveSettings', { mileageRate: v });
+    state.settings = res.settings || { mileageRate: v };
+    saveCache(); navBack(); rerender();
+    toast(v === '' ? 'Mileage rate cleared. Miles are still tracked.' : 'Mileage rate saved: ' + money(parseFloat(v)) + ' a mile');
+  } catch(e) {
+    handleErr(e, 'mr-err');
+  } finally {
+    btn.disabled = false; btn.textContent = 'Save rate';
+  }
+}
+
 // ═══ OFFLINE CHANGES ════════════════════════════════════════════════════════
 // With no signal, saving a trip, cost, receipt or photo (and editing or deleting
 // one) is kept on this device and sent, in order, when the connection returns.
@@ -1816,7 +2077,7 @@ function loadQueue() {
 function saveQueue() { if (pending.ops.length) store.set(QUEUE_STORE, JSON.stringify(pending)); else { pending.map = {}; store.del(QUEUE_STORE); } }
 function clearQueue() { pending.ops.forEach(op => { if (op.fileKey) idbDel(op.fileKey); }); pending = { ops: [], map: {} }; store.del(QUEUE_STORE); updatePendingUI(); }
 function tmpId(prefix) { return prefix + Date.now().toString(36) + (++tmpCounter).toString(36); }
-function isTmp(id) { return /^(TMP-|tmpc-|tmpf-)/.test(String(id || '')); }
+function isTmp(id) { return /^(TMP-|tmpc-|tmpf-|tmpd-)/.test(String(id || '')); }
 function idLabel(id) { return /^TMP-/.test(String(id || '')) ? 'Not synced yet' : String(id || ''); }
 function pendingText() { const n = pending.ops.length; return n ? ' ' + n + ' change' + (n > 1 ? 's' : '') + ' waiting to sync.' : ''; }
 function updatePendingUI() {
@@ -1975,6 +2236,17 @@ function openReport(fromMenu) {
   } else {
     h += '<p class="rp-sub">No costs logged for this trip.</p>';
   }
+  const drives = tripDrives(t.id);
+  if (drives.length) {
+    const miles = drives.reduce((s, d) => s + (d.miles || 0), 0), pay = mileagePay(drives);
+    h += '<h3>Mileage</h3><table><thead><tr><th>Date</th><th>Route</th><th>Vehicle</th><th class="num">Miles</th></tr></thead><tbody>' +
+      drives.map(d => '<tr><td>' + esc(fmtShort(d.date) || '—') + '</td><td>' + esc(driveTitle(d)) +
+        (d.method === 'odometer' ? ' (odometer ' + esc(fmtOdo(d.odoStart)) + ' \u2192 ' + esc(fmtOdo(d.odoEnd)) + ')' : '') +
+        (d.purpose && d.method !== 'odometer' && d.method !== 'miles' ? '<span class="rp-note">' + esc(d.purpose) + '</span>' : '') + '</td>' +
+        '<td>' + esc((d.vehicle || '').replace(' car', '').replace(' vehicle', '')) + '</td><td class="num">' + (d.miles || 0).toFixed(1) + '</td></tr>').join('') +
+      '</tbody><tfoot><tr><td colspan="3">Total</td><td class="num">' + miles.toFixed(1) + '</td></tr></tfoot></table>';
+    if (pay) h += '<p class="rp-sub">Personal car: ' + pay.miles.toFixed(1) + ' mi \u00d7 ' + money(pay.rate) + ' = <b>' + money(pay.amount) + '</b>. Costs plus mileage: <b>' + money(total + pay.amount) + '</b>.</p>';
+  }
   if (t.expenseNotes) h += '<div class="rp-notes"><b>Notes</b>' + esc(t.expenseNotes) + '</div>';
   if (receipts.length) {
     h += '<h3>Receipts (' + receipts.length + ')</h3>' + receipts.map((id, i) => {
@@ -2011,6 +2283,15 @@ function downloadCsv() {
   state.costs.filter(c => c.tripId === t.id).sort((a, b) => (a.date || '').localeCompare(b.date || '')).forEach(c =>
     rows.push([idLabel(t.id), t.jobName || '', companyName(t.company), c.date || '', c.category || '', c.description || '',
                costAmount(c) === null ? 'Not known' : costAmount(c).toFixed(2), c.receiptId ? 'Yes' : 'No', c.note || '']));
+  const drives = tripDrives(t.id);
+  if (drives.length) {
+    rows.push([]); rows.push(['Mileage']); rows.push(['Date','Route','Vehicle','Miles','Method','Purpose']);
+    drives.forEach(d => rows.push([d.date || '', driveTitle(d), d.vehicle || '', (d.miles || 0).toFixed(1),
+      d.method === 'route' ? 'Google Maps' : d.method === 'odometer' ? 'Odometer ' + fmtOdo(d.odoStart) + '-' + fmtOdo(d.odoEnd) : 'Entered', d.purpose || '']));
+    const pay = mileagePay(drives);
+    rows.push(['Total miles', '', '', drives.reduce((s, d) => s + (d.miles || 0), 0).toFixed(1)]);
+    if (pay) rows.push(['Personal-car pay', pay.miles.toFixed(1) + ' mi x ' + pay.rate, '', pay.amount.toFixed(2)]);
+  }
   if (t.expenseNotes) { rows.push([]); rows.push(['Expense notes', t.expenseNotes]); }
   downloadFile((isTmp(t.id) ? 'trip' : t.id) + '-expenses.csv', 'text/csv', '\ufeff' + rows.map(r => r.map(csvCell).join(',')).join('\r\n'));
   toast('Spreadsheet downloaded');
@@ -2441,6 +2722,7 @@ async function deleteCurrentTrip() {
     const res = await send('deleteTrip', { id }, { label: 'Delete trip' });
     state.trips = state.trips.filter(t => t.id !== id);
     state.costs = state.costs.filter(c => c.tripId !== id);
+    state.drives = (state.drives || []).filter(d => d.tripId !== id);
     saveCache();
     state.tripId = null;
     navTo(0);
@@ -2835,6 +3117,7 @@ async function saveTripForm() {
       trip.id = res.id; movedTo = res.id;
       state.trips = state.trips.filter(x => x.id !== oldId).concat(trip);
       state.costs.forEach(c => { if (c.tripId === oldId) c.tripId = res.id; });
+      (state.drives || []).forEach(d => { if (d.tripId === oldId) d.tripId = res.id; });
       if (state.tripId === oldId) state.tripId = res.id;
     } else if (mode === 'edit') {
       const i = state.trips.findIndex(x => x.id === trip.id);

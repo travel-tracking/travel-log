@@ -25,6 +25,7 @@ A phone-first web app for logging work trips: dates, flights (including connecti
 - **Snap a receipt** with the phone camera, or choose a photo or PDF. You can log its cost in the same step.
 - Costs by category, with a running total per trip. Costs that have a receipt show a paperclip. Tap a cost to edit or delete it. A cost can carry a note, and can be saved with **Amount not known** (left out of totals), e.g. fuel paid by card with no receipt.
 - **Expense notes** per trip (on the trip form) print on the expense report.
+- **Mileage** per trip: look up a drive with Google Maps (from, stops, to, round trip), enter odometer readings, or type the miles. Each drive has a date, vehicle (rental, personal or company) and purpose. An optional **Mileage rate** (app menu) turns personal-car miles into a dollar amount on the report; without it, miles are just tracked. Route lookups need a connection; saving a drive works offline.
 - Remove a wrong receipt, photo or flight document from a trip from its viewer. The file stays in Drive.
 - **Expense report** per trip (trip ⋯ menu): costs, totals by category and the receipt pictures on a clean page. Print it, save it as a PDF, or download a CSV spreadsheet.
 - **Add flights to my calendar** (trip ⋯ menu): downloads a calendar file with the trip dates and each flight at the airport's local time.
@@ -81,6 +82,7 @@ Google Apps Script web app  ──►  Google Sheet  (Trips · Flights · Costs 
 | `Trips` | trip | ID, Job Name, Client, Location, Date Start, Date End, Status, (legacy flight columns), Equipment, Crew, Notes, Image IDs, Receipt IDs, Flight Doc IDs, Owner (blank = the owner; otherwise the person's ID), Expense Notes |
 | `Flights` | flight leg | Trip ID, Direction (Depart/Return), Leg, Airline, Flight No, From, To, Departs, Arrives, Confirmation |
 | `Costs` | cost | Trip ID, Date, Category, Description, Amount (blank = not known), Receipt ID, Cost ID (filled in automatically), Note |
+| `Mileage` | drive | Trip ID, Drive ID, Date, Vehicle, Method, From, Stops, To, Round Trip, Odometer Start, Odometer End, Miles, Purpose |
 
 You can edit the sheet by hand at any time. The app picks up changes on its next sync. Don't reorder or rename columns, because the script reads them by position.
 
